@@ -46,6 +46,7 @@ class Order extends Model
         'is_debt',
         'debt_due_date',
         'staff_id',
+        'pos_shift_id',
         'shipped_at',
         'delivered_at',
     ];
@@ -75,6 +76,25 @@ class Order extends Model
             if (empty($order->channel)) {
                 $order->channel = self::CHANNEL_ONLINE;
             }
+        });
+
+        // Push покупателю о смене статуса онлайн-заказа (касса и
+        // самообслуживание — покупка на месте, уведомлять не о чем). Шлём
+        // после ответа сервера: доставка в FCM не тормозит и не ломает запрос.
+        static::updated(function ($order) {
+            if (! $order->wasChanged('status') || ! $order->user_id || $order->channel !== self::CHANNEL_ONLINE) {
+                return;
+            }
+            $push = app(\App\Services\Push\PushNotificationService::class);
+            if (! $push->isEnabled()) {
+                return;
+            }
+            $orderId = $order->id;
+            app()->terminating(function () use ($push, $orderId) {
+                if ($fresh = self::find($orderId)) {
+                    $push->notifyOrderStatus($fresh);
+                }
+            });
         });
     }
 

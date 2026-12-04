@@ -16,3 +16,8 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+
+# Ключ сервисного аккаунта Firebase (push)
+firebase-credentials*.json
+storage/app/firebase/
+

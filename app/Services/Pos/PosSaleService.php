@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Log;
  *  pos.discount / pos.discount_unlimited — ручная скидка (лимит в настройках)
  *  pos.sell_negative_stock — продавать больше, чем есть по учёту
  *  pos.manual_weight       — весовой товар без штрихкода весов (вес вручную)
+ *  pos.debt_sale           — продажа в долг (вместе с настройкой pos_allow_debt)
  */
 class PosSaleService
 {
@@ -80,7 +81,7 @@ class PosSaleService
 
             $isDebt = (bool) ($data['is_debt'] ?? false);
             $userId = $data['user_id'] ?? null;
-            $this->checkPayment($total, $cash, $qr, $isDebt, $userId);
+            $this->checkPayment($total, $cash, $qr, $isDebt, $userId, $cashier);
             $this->checkStock($lines, $cashier);
 
             $awaitingQr = $qr > 0;
@@ -91,6 +92,7 @@ class PosSaleService
                 'channel'           => Order::CHANNEL_POS,
                 'user_id'           => $userId,
                 'staff_id'          => $cashier->id,
+                'pos_shift_id'      => $data['pos_shift_id'] ?? null,
                 'subtotal'          => $subtotal,
                 'discount'          => $discount,
                 'manual_discount'   => $manualDiscount,
@@ -243,7 +245,13 @@ class PosSaleService
                 throw new OrderStateException('Оплата по QR уже прошла — продажа проведена. Распечатайте чек.');
             }
 
-            $order->update(['status' => 'cancelled', 'payment_status' => 'failed']);
+            // Долг до оплаты не создавался — признак «в долг» у отменённого чека снимаем
+            $order->update([
+                'status'          => 'cancelled',
+                'payment_status'  => 'failed',
+                'is_debt'         => false,
+                'debt_due_date'   => null,
+            ]);
             $order->payments()->whereIn('status', ['pending', 'processing'])->update(['status' => 'failed']);
 
             if ($order->coupon_id) {
@@ -270,6 +278,7 @@ class PosSaleService
                 'trackable_type' => Order::class,
                 'trackable_id'   => $order->id,
                 'payment_method' => 'cash',
+                'pos_shift_id'   => $order->pos_shift_id,
             ]);
         }
 
@@ -283,6 +292,7 @@ class PosSaleService
                 'trackable_type' => Order::class,
                 'trackable_id'   => $order->id,
                 'payment_method' => 'qr',
+                'pos_shift_id'   => $order->pos_shift_id,
             ]);
         }
     }
@@ -369,13 +379,6 @@ class PosSaleService
             throw new PosSaleException("Для «{$product->name}» нужен штрихкод с весов: вводить вес вручную вам не разрешено.");
         }
 
-        if ($product->min_weight !== null && $quantity < (float) $product->min_weight) {
-            throw new PosSaleException("Вес товара «{$product->name}» меньше допустимого минимума ({$product->min_weight} {$product->unit}).");
-        }
-        if ($product->max_weight !== null && $quantity > (float) $product->max_weight) {
-            throw new PosSaleException("Вес товара «{$product->name}» превышает допустимый максимум ({$product->max_weight} {$product->unit}).");
-        }
-
         return [$quantity, $catalogPrice];
     }
 
@@ -421,7 +424,7 @@ class PosSaleService
         }
     }
 
-    private function checkPayment(float $total, float $cash, float $qr, bool $isDebt, $userId): void
+    private function checkPayment(float $total, float $cash, float $qr, bool $isDebt, $userId, User $cashier): void
     {
         if ($qr < 0 || $cash < 0) {
             throw new PosSaleException('Сумма оплаты не может быть отрицательной.', 'cash_amount');
@@ -431,6 +434,9 @@ class PosSaleService
         }
 
         if ($isDebt) {
+            if (! $cashier->hasPermission('pos.debt_sale')) {
+                throw new PosSaleException('У вас нет права продавать в долг.', 'is_debt');
+            }
             if (! $userId) {
                 throw new PosSaleException('Для продажи в долг выберите покупателя.', 'user_id');
             }

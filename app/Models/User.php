@@ -143,4 +143,15 @@ class User extends Authenticatable
             ->where('permission', $permission)
             ->exists();
     }
+
+    // Ссылка в письме ведёт на витрину/админку (Nuxt), а не на дефолтный
+    // Laravel-роут — у API-бэкенда нет своей страницы сброса пароля.
+    public function sendPasswordResetNotification($token)
+    {
+        $url = rtrim(config('app.frontend_url'), '/')
+            . '/auth/reset-password?token=' . $token
+            . '&email=' . urlencode($this->email);
+
+        $this->notify(new \App\Notifications\EmployeePasswordResetNotification($url));
+    }
 }

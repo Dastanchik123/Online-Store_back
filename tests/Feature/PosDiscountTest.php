@@ -124,7 +124,7 @@ class PosDiscountTest extends TestCase
         Setting::updateOrCreate(['key' => 'pos_max_discount_percent'], ['value' => '10']);
         Setting::updateOrCreate(['key' => 'pos_allow_debt'], ['value' => '1']);
 
-        $response = $this->sale($this->cashier(['pos.access', 'pos.discount']), $this->product(), [
+        $response = $this->sale($this->cashier(['pos.access', 'pos.discount', 'pos.debt_sale']), $this->product(), [
             'manual_discount' => 100,
             'cash_amount'     => 0,
             'is_debt'         => true,

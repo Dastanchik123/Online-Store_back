@@ -1,0 +1,6 @@
+# Caddy получает сертификат Let's Encrypt для домена из переменной DOMAIN
+# и проксирует всё на контейнер app (nginx внутри образа слушает 8080).
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080
+}

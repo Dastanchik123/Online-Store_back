@@ -45,6 +45,22 @@ class PhoneLoginService
         $phone = $this->normalizeOrFail($rawPhone);
 
         $this->ensureCustomerPhone($phone);
+
+        // Демо-номер для проверяющих магазинов приложений: SMS не шлём,
+        // код заранее известен (см. config services.review_demo)
+        if ($this->isReviewDemoPhone($phone)) {
+            DB::table('phone_login_codes')->insert([
+                'phone'      => $phone,
+                'code_hash'  => Hash::make((string) config('services.review_demo.code')),
+                'ip'         => $ip,
+                'expires_at' => now()->addMinutes(self::CODE_TTL_MINUTES),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return ['phone' => $phone, 'resend_in' => self::RESEND_SECONDS];
+        }
+
         $this->ensureCanSend($phone, $ip);
 
         $code = (string) random_int(1000, 9999);
@@ -159,6 +175,16 @@ class PhoneLoginService
         }
 
         return $phone;
+    }
+
+    private function isReviewDemoPhone(string $phone): bool
+    {
+        $demoPhone = config('services.review_demo.phone');
+        $demoCode  = (string) config('services.review_demo.code');
+
+        return $demoPhone
+            && preg_match('/^\d{4}$/', $demoCode)
+            && Phone::normalize((string) $demoPhone) === $phone;
     }
 
     // Сотрудники входят по паролю: SMS-вход не должен открывать админку

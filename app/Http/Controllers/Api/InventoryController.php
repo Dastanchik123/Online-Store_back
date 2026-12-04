@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\InventoryAdjustment;
 use App\Models\Product;
+use App\Models\StockDocument;
+use App\Models\StockDocumentItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -55,21 +57,40 @@ class InventoryController extends Controller
         return DB::transaction(function () use ($validated, $request) {
             $product     = Product::findOrFail($validated['product_id']);
             $oldQuantity = $product->stock_quantity;
-            $difference  = $validated['new_quantity'] - $oldQuantity;
+            $newQuantity = round((float) $validated['new_quantity'], 2);
+            $difference  = round($newQuantity - $oldQuantity, 2);
+
+            // Любое ручное изменение остатка сразу попадает в журнал документов:
+            // приход (+) или списание (−) с причиной в примечании
+            $document = null;
+            if (abs($difference) >= 0.0005) {
+                $document = StockDocument::create([
+                    'type'    => $difference > 0 ? StockDocument::TYPE_RECEIPT : StockDocument::TYPE_WRITE_OFF,
+                    'user_id' => $request->user()->id,
+                    'notes'   => $validated['reason'],
+                ]);
+
+                StockDocumentItem::create([
+                    'stock_document_id' => $document->id,
+                    'product_id'        => $product->id,
+                    'quantity'          => abs($difference),
+                ]);
+            }
 
             $adjustment = InventoryAdjustment::create([
-                'product_id'   => $product->id,
-                'old_quantity' => $oldQuantity,
-                'new_quantity' => $validated['new_quantity'],
-                'difference'   => $difference,
-                'reason'       => $validated['reason'],
-                'user_id'      => $request->user()->id,
+                'product_id'     => $product->id,
+                'old_quantity'   => $oldQuantity,
+                'new_quantity'   => $newQuantity,
+                'difference'     => $difference,
+                'reason'         => $validated['reason'],
+                'user_id'        => $request->user()->id,
+                'reference_type' => $document ? StockDocument::class : null,
+                'reference_id'   => $document?->id,
             ]);
 
-            
             $product->update([
-                'stock_quantity' => $validated['new_quantity'],
-                'in_stock'       => $validated['new_quantity'] > 0,
+                'stock_quantity' => $newQuantity,
+                'in_stock'       => $newQuantity > 0,
             ]);
 
             return response()->json($adjustment->load('product'), 201);

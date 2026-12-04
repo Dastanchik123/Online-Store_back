@@ -110,6 +110,11 @@
         <tr>
             <td colspan="2">Продавец: {{ $settings['site_name'] ?? 'Мой Магазин' }}</td>
         </tr>
+        @if($order->staff)
+        <tr>
+            <td colspan="2">Кассир: {{ $order->staff->name }}</td>
+        </tr>
+        @endif
         <tr>
             <td colspan="2">Покупатель: {{ $customerName }}</td>
         </tr>

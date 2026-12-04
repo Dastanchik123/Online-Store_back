@@ -99,6 +99,10 @@ class PosController extends Controller
             ], 422);
         }
 
+        // Касса со сменой присылает её номер: продажа попадёт в X/Z-отчёт.
+        // Смена закрыта (например, с другого компьютера) — чек не проводим.
+        $validated['pos_shift_id'] = app(\App\Services\Pos\PosShiftService::class)->fromRequest($request)?->id;
+
         try {
             $result = $this->sales->create($validated, $request->user());
         } catch (PaymentProviderUnavailableException $e) {
@@ -121,6 +125,12 @@ class PosController extends Controller
     public function cancelSale(Request $request, Order $order)
     {
         $this->authorizeSale($request, $order);
+
+        // Кассир отменяет только свой неоплаченный QR-чек; остальное — с правом «Управление заказами»
+        $user = $request->user();
+        if (! $user->hasPermission('orders.edit') && ($order->staff_id !== $user->id || $order->status !== 'pending')) {
+            return response()->json(['message' => 'Кассир может отменить только свою неоплаченную продажу. Остальное — администратор.'], 403);
+        }
 
         if ($order->status !== 'pending') {
             return response()->json(['message' => 'Продажа уже не ожидает оплаты.'], 409);
@@ -156,6 +166,8 @@ class PosController extends Controller
     private function presentSale(Order $order, $payment): array
     {
         $data = $order->toArray();
+        // Строка «Кассир» на чеке: только имя, без остальных данных сотрудника
+        $data['cashier_name'] = $order->staff()->value('name');
         $data['awaiting_payment'] = $order->status === 'pending';
         $data['qr_payment'] = $payment
             ? array_merge(

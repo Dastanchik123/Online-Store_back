@@ -1,0 +1,40 @@
+# Тестовый запуск на Oracle VM: приложение (Dockerfile из корня бэкенда)
+# + Caddy перед ним (HTTPS на поддомене, сертификат Let's Encrypt выдаётся сам).
+#
+# Запуск из папки deploy/:  docker compose up -d --build
+# Нужны файлы (оба не попадают в git и в образ):
+#   deploy/.env           -> DOMAIN=ваш-поддомен.duckdns.org
+#   ../.env.production    -> настройки Laravel (копия .env с боевыми/тестовыми значениями)
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    env_file:
+      - ../.env.production
+    volumes:
+      # Загруженные фото товаров и баннеры живут вне контейнера,
+      # чтобы не пропадать при пересборке образа
+      - uploads:/var/www/html/storage/app/public
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  uploads:
+  caddy_data:
+  caddy_config:

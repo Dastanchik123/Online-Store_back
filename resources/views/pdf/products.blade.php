@@ -108,7 +108,7 @@
                 {{ number_format($products->sum(fn($p) => $p->price * $p->stock_quantity), 2, '.', ' ') }} с
             </td>
             <td class="text-center" style="font-weight: bold;">
-                {{ $products->sum('stock_quantity') }}
+                {{ round($products->sum('stock_quantity'), 3) }}
             </td>
             <td></td>
         </tr>
@@ -119,7 +119,7 @@
         Общая стоимость закупа:
         {{ number_format($products->sum(fn($p) => $p->purchase_price * $p->stock_quantity), 2, '.', ' ') }} с
         <br>
-        Ожидаемая выручка:
+        Сумма:
         {{ number_format($products->sum(fn($p) => $p->price * $p->stock_quantity), 2, '.', ' ') }} с
     </div>
 

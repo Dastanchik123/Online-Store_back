@@ -164,6 +164,9 @@ class UserController extends Controller
             $user->tokens()
                 ->when($request->user()->id === $user->id && $currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
                 ->delete();
+            // Push-токен не привязан к сессии — отвязываем все телефоны;
+            // приложение с действующим входом зарегистрируется снова при запуске
+            app(\App\Services\Push\PushNotificationService::class)->forgetUserDevices($user->id);
         }
 
         return response()->json($user);

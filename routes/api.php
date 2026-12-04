@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\InventoryCountController;
+use App\Http\Controllers\Api\StockDocumentController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PermissionController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReturnController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\SalesRankingController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\SupplierController;
@@ -33,6 +36,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('throttle:5,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
+    // Сброс пароля сотрудникам по email (покупатели входят по SMS)
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
 
 // Вход покупателя по номеру телефона и коду из SMS. Лимиты на SMS (на номер
@@ -41,6 +47,11 @@ Route::prefix('auth/phone')->group(function () {
     Route::post('/send-code', [AuthController::class, 'sendPhoneCode'])->middleware('throttle:5,1');
     Route::post('/verify', [AuthController::class, 'verifyPhoneCode'])->middleware('throttle:10,1');
 });
+
+// Вход кассира бейджем + PIN — только с зарегистрированной кассы (заголовок
+// X-Pos-Terminal). Перебор PIN ограничен ещё и по бейджу в контроллере.
+Route::post('/pos/staff-login', [\App\Http\Controllers\Api\PosStaffLoginController::class, 'login'])
+    ->middleware('throttle:10,1');
 
 Route::get('/ping', \App\Http\Controllers\Api\PingController::class);
 
@@ -118,8 +129,28 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/user/profile', [AuthController::class, 'updateProfile']);
+    // FCM-токен устройства мобильного приложения (push о статусе заказа)
+    Route::post('/push/token', [\App\Http\Controllers\Api\PushTokenController::class, 'store']);
+    Route::delete('/push/token', [\App\Http\Controllers\Api\PushTokenController::class, 'destroy']);
     Route::get('/my-debts', [AuthController::class, 'myDebts']);
+    // Покупатель сам гасит свой долг по QR GoPay (принадлежность долга
+    // проверяет контроллер). Выпуск QR и проверка статуса ходят в GoPay —
+    // у них отдельные строгие лимиты
+    Route::post('/my-debts/{debt}/qr', [\App\Http\Controllers\Api\MyDebtQrController::class, 'store'])
+        ->middleware('throttle:10,1,debtqr');
+    Route::get('/my-debts/qr/{payment}', [\App\Http\Controllers\Api\MyDebtQrController::class, 'show']);
+    Route::post('/my-debts/qr/{payment}/check', [\App\Http\Controllers\Api\MyDebtQrController::class, 'check'])
+        ->middleware('throttle:10,1,debtqrcheck');
+    Route::post('/my-debts/qr/{payment}/cancel', [\App\Http\Controllers\Api\MyDebtQrController::class, 'cancel'])
+        ->middleware('throttle:20,1,debtqrcancel');
     Route::get('/my-permissions', [PermissionController::class, 'myPermissions']);
+
+    // Выбор адреса на карте. Префикс в throttle — отдельный счётчик, не общий
+    // с другими лимитированными роутами того же пользователя
+    Route::middleware('throttle:40,1,geocode')->group(function () {
+        Route::get('/geocode/reverse', [\App\Http\Controllers\Api\GeocodeController::class, 'reverse']);
+        Route::get('/geocode/search', [\App\Http\Controllers\Api\GeocodeController::class, 'search']);
+    });
 
     Route::get('/wishlist', [WishlistController::class, 'index']);
     Route::post('/wishlist/toggle', [WishlistController::class, 'toggle']);
@@ -140,7 +171,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('/products/{product}', [ProductController::class, 'update']);
             Route::get('/products/generate-sku', [ProductController::class, 'generateSku']);
             Route::post('/products/ai-description', [ProductController::class, 'aiDescription']);
-            Route::post('/products/{product}/weighted-barcode', [ProductController::class, 'generateWeightedBarcode']);
             // Группы горячих товаров (/admin/hot-products)
             Route::post('/hot-groups', [SettingController::class, 'updateHotGroups']);
             Route::post('/hot-groups/rename', [SettingController::class, 'renameHotGroup']);
@@ -148,6 +178,10 @@ Route::middleware('auth:sanctum')->group(function () {
         });
         Route::delete('/products/{product}', [ProductController::class, 'destroy'])
             ->middleware('permission:products.delete');
+        // Весовая этикетка (/admin/print-labels): отдельное право, чтобы печатать
+        // могли сотрудники без доступа к редактированию товаров
+        Route::post('/products/{product}/weighted-barcode', [ProductController::class, 'generateWeightedBarcode'])
+            ->middleware('permission:labels.print_weighted');
 
         Route::post('/reviews/{review}/approve', [ReviewController::class, 'approve']);
 
@@ -191,6 +225,13 @@ Route::middleware('auth:sanctum')->group(function () {
                 'show'    => 'inventory.adjustments.show',
                 'update'  => 'inventory.adjustments.update',
             ]);
+
+            // Черновик инвентаризации: факт вводится сразу, остатки меняются только в apply
+            Route::get('inventory/count', [InventoryCountController::class, 'show']);
+            Route::put('inventory/count/items', [InventoryCountController::class, 'upsertItem']);
+            Route::post('inventory/count/apply', [InventoryCountController::class, 'apply']);
+
+            Route::get('stock-documents', [StockDocumentController::class, 'index']);
         });
         Route::delete('/inventory/adjustments/{adjustment}', [InventoryController::class, 'destroy'])
             ->middleware('permission:inventory.delete')
@@ -198,7 +239,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::middleware('permission:debts.view')->group(function () {
             Route::get('accounting/debts', [AccountingController::class, 'debts']);
-            Route::post('accounting/debts/{debt}/pay', [AccountingController::class, 'payDebt']);
+            // Idempotency-Key: повтор после обрыва связи не запишет платёж дважды
+            Route::post('accounting/debts/{debt}/pay', [AccountingController::class, 'payDebt'])
+                ->middleware('idempotency');
             // Погашение безналом — QR GoPay
             Route::post('accounting/debts/{debt}/qr', [AccountingController::class, 'createDebtQr']);
             Route::get('accounting/debts/qr/{payment}', [AccountingController::class, 'debtQrStatus']);
@@ -220,7 +263,6 @@ Route::middleware('auth:sanctum')->group(function () {
         });
 
         // Печать чеков — рутинное действие кассира при любой продаже, прав не требует
-        Route::get('reports/order/{order}', [ReportController::class, 'order']);
         Route::get('reports/order/{order}/html', [ReportController::class, 'orderHtml']);
         Route::get('reports/order/{order}/thermal', [ReportController::class, 'thermalReceipt']);
         Route::get('reports/order/{order}/thermal/html', [ReportController::class, 'thermalReceiptHtml']);
@@ -228,6 +270,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('permission:reports.view')->group(function () {
             Route::get('reports/reconciliation/{supplier}', [ReportController::class, 'reconciliation']);
             Route::get('reports/purchase/{purchase}', [ReportController::class, 'purchase']);
+            // Страница «Рейтинг продаж»: блоки грузятся независимо (свой скелетон и «Повторить»)
+            Route::prefix('reports/sales-ranking')->group(function () {
+                Route::get('filters', [SalesRankingController::class, 'filters']);
+                Route::get('overview', [SalesRankingController::class, 'overview']);
+                Route::get('chart', [SalesRankingController::class, 'chart']);
+                Route::get('products', [SalesRankingController::class, 'products']);
+                Route::get('self-service', [SalesRankingController::class, 'selfService']);
+                Route::get('categories', [SalesRankingController::class, 'categories']);
+                Route::get('heatmap', [SalesRankingController::class, 'heatmap']);
+                Route::get('no-sales', [SalesRankingController::class, 'noSales']);
+                Route::get('export', [SalesRankingController::class, 'export']);
+                Route::get('products/{product}', [SalesRankingController::class, 'product'])->whereNumber('product');
+            });
             Route::get('reports/products', [ReportController::class, 'products']);
             Route::get('reports/products-excel', [ReportController::class, 'productsExcel']);
             Route::get('reports/debts', [ReportController::class, 'debtsPdf']);
@@ -256,10 +311,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::middleware('superadmin')->group(function () {
             Route::get('/audit-logs', [\App\Http\Controllers\Api\AuditLogController::class, 'index']);
+            // Журнал действий кассиров: читает только администратор
+            Route::get('/pos/events', [\App\Http\Controllers\Api\PosEventController::class, 'index']);
 
             Route::get('/settings', [SettingController::class, 'index']);
             Route::post('/settings', [SettingController::class, 'update']);
             Route::post('/settings/upload-file', [SettingController::class, 'uploadFile']);
+
+            // Кассы, на которых кассиры входят бейджем + PIN
+            Route::get('/pos/terminals', [\App\Http\Controllers\Api\PosTerminalController::class, 'index']);
+            Route::post('/pos/terminals', [\App\Http\Controllers\Api\PosTerminalController::class, 'register']);
+            Route::post('/pos/terminals/{terminal}/revoke', [\App\Http\Controllers\Api\PosTerminalController::class, 'revoke']);
 
             Route::get('/self-service-devices', [\App\Http\Controllers\Api\SelfServiceDeviceController::class, 'index']);
             Route::post('/self-service-devices', [\App\Http\Controllers\Api\SelfServiceDeviceController::class, 'store']);
@@ -297,7 +359,21 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::middleware('superadmin')->group(function () {
             Route::get('/analytics/dashboard', [AnalyticsController::class, 'dashboard']);
-            Route::apiResource('finances', \App\Http\Controllers\Api\FinancialTransactionController::class);
+        });
+
+        // Финансы: просмотр — по праву finances.view (роль manager и др.),
+        // создание/правка/удаление операций — только админу
+        Route::middleware('permission:finances.view')->group(function () {
+            Route::get('finances/balances', [\App\Http\Controllers\Api\FinancialTransactionController::class, 'balances']);
+            Route::get('finances/{id}/history', [\App\Http\Controllers\Api\FinancialTransactionController::class, 'history']);
+            Route::get('finances', [\App\Http\Controllers\Api\FinancialTransactionController::class, 'index']);
+            Route::get('finances/{finance}', [\App\Http\Controllers\Api\FinancialTransactionController::class, 'show']);
+        });
+
+        Route::middleware('superadmin')->group(function () {
+            Route::post('finances', [\App\Http\Controllers\Api\FinancialTransactionController::class, 'store']);
+            Route::match(['put', 'patch'], 'finances/{finance}', [\App\Http\Controllers\Api\FinancialTransactionController::class, 'update']);
+            Route::delete('finances/{finance}', [\App\Http\Controllers\Api\FinancialTransactionController::class, 'destroy']);
         });
     });
 
@@ -317,6 +393,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders', [OrderController::class, 'index']);
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
+    // Накладная PDF: скачивает и покупатель (только по своему заказу —
+    // проверка в контроллере), и сотрудник
+    Route::get('/reports/order/{order}', [ReportController::class, 'order']);
 
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
     Route::post('/orders/{order}/payment-qr', [OrderController::class, 'generatePaymentQr']);
@@ -344,5 +423,27 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/pos/customers', [\App\Http\Controllers\Api\PosController::class, 'createCustomer']);
         Route::get('/pos/products', [\App\Http\Controllers\Api\PosController::class, 'getAllProducts']);
         Route::post('/pos/scan-checkout', [\App\Http\Controllers\Api\PosController::class, 'scanCheckout']);
+        // Отмены, очистки и отложенные чеки — касса пишет молча
+        Route::post('/pos/events', [\App\Http\Controllers\Api\PosEventController::class, 'store']);
+
+        // Смена денежного ящика: открытие, внесение/изъятие, X- и Z-отчёт
+        Route::get('/pos/shift/current', [\App\Http\Controllers\Api\PosShiftController::class, 'current']);
+        Route::post('/pos/shift/open', [\App\Http\Controllers\Api\PosShiftController::class, 'open']);
+        Route::post('/pos/shift/cash-operations', [\App\Http\Controllers\Api\PosShiftController::class, 'cashOperation'])
+            ->middleware('idempotency');
+        Route::get('/pos/shift/x-report', [\App\Http\Controllers\Api\PosShiftController::class, 'xReport']);
+        Route::post('/pos/shift/close', [\App\Http\Controllers\Api\PosShiftController::class, 'close'])
+            ->middleware('idempotency');
+    });
+
+    // Печать X/Z-отчёта: кассир — своего ящика, с правом shifts.view — любой смены
+    Route::get('/pos/shifts/{shift}/report/html', [\App\Http\Controllers\Api\PosShiftController::class, 'reportHtml'])
+        ->whereNumber('shift');
+
+    // Кассовые смены, внесения и изъятия — для администратора
+    Route::middleware('permission:shifts.view')->group(function () {
+        Route::get('/pos/shifts', [\App\Http\Controllers\Api\PosShiftController::class, 'index']);
+        Route::get('/pos/shifts/{shift}', [\App\Http\Controllers\Api\PosShiftController::class, 'show'])->whereNumber('shift');
+        Route::get('/pos/cash-operations', [\App\Http\Controllers\Api\PosShiftController::class, 'cashOperations']);
     });
 });

@@ -23,10 +23,14 @@ class Address extends Model
         'address_line_1',
         'address_line_2',
         'is_default',
+        'latitude',
+        'longitude',
     ];
 
     protected $casts = [
         'is_default' => 'boolean',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
     

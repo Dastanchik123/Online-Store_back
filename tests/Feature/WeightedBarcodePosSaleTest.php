@@ -82,27 +82,34 @@ class WeightedBarcodePosSaleTest extends TestCase
         $this->assertEquals(0, Order::count());
     }
 
-    public function test_weighted_sale_rejects_weight_outside_allowed_range()
+    // Лимиты веса сняты: старые значения min/max в базе продажу не блокируют
+    public function test_weighted_sale_ignores_legacy_weight_limits()
     {
         $cashier = $this->cashier();
         $product = Product::factory()->create([
             'is_weighted'    => true,
+            'unit'           => 'кг',
+            'purchase_price' => 5,
+            'price'          => 10,
+            'sale_price'     => null,
             'min_weight'     => 0.5,
             'max_weight'     => 2.0,
-            'stock_quantity' => 10,
-        ]);
-        $barcode = $this->service()->generate($product, 3.0);
-
-        $response = $this->actingAs($cashier)->postJson('/api/pos/sales', [
-            'items' => [
-                ['product_id' => $product->id, 'quantity' => 3.0, 'price' => 10, 'barcode' => $barcode],
-            ],
-            'cash_amount'     => 30,
-            'transfer_amount' => 0,
+            'stock_quantity' => 100,
         ]);
 
-        $response->assertStatus(422);
-        $this->assertEquals(0, Order::count());
+        foreach ([0.2, 20.0] as $weight) {
+            $barcode = $this->service()->generate($product, $weight);
+
+            $this->actingAs($cashier)->postJson('/api/pos/sales', [
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => $weight, 'price' => 10, 'barcode' => $barcode],
+                ],
+                'cash_amount'     => $weight * 10,
+                'transfer_amount' => 0,
+            ])->assertStatus(201);
+        }
+
+        $this->assertEquals(2, Order::count());
     }
 
     public function test_unit_is_snapshotted_on_order_item_for_regular_products_too()

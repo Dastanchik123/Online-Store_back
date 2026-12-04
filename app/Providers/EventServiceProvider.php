@@ -28,6 +28,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         OrderStatusUpdated::class => [
             SendOrderStatusEmail::class,
+            \App\Listeners\SendOrderReadySms::class,
         ],
     ];
 

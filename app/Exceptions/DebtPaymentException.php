@@ -15,6 +15,11 @@ class DebtPaymentException extends \RuntimeException
         parent::__construct($message);
     }
 
+    public function status(): int
+    {
+        return $this->status;
+    }
+
     public function render(): JsonResponse
     {
         return response()->json([

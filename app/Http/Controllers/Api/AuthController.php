@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\PhoneLoginService;
+use App\Services\Push\PushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -127,34 +129,58 @@ class AuthController extends Controller
         ]);
     }
 
+    // Сброс пароля — только для сотрудников (role != user): покупатели входят
+    // по SMS-коду и пароля у них, по сути, нет. Ответ одинаковый независимо от
+    // того, нашёлся ли email, чтобы не раскрывать, кто есть в базе.
     public function forgotPassword(Request $request)
     {
         $request->validate(['email' => 'required|email']);
-        
-        
 
-        
-        return response()->json(['message' => 'Если такой email существует, мы отправили на него ссылку (SMTP не настроен, это заглушка)']);
+        $user = User::where('email', $request->email)->where('role', '!=', 'user')->first();
+
+        if ($user) {
+            Password::sendResetLink(['email' => $user->email]);
+        }
+
+        return response()->json(['message' => 'Если такой email есть у сотрудника, мы отправили на него ссылку для сброса пароля.']);
     }
 
     public function resetPassword(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'email'    => 'required|email',
             'password' => 'required|min:8|confirmed',
             'token'    => 'required',
         ]);
 
-        
-        
+        $user = User::where('email', $validated['email'])->where('role', '!=', 'user')->first();
 
-        return response()->json(['message' => 'Функция сброса требует настройки почтового сервера. Пожалуйста, используйте админ-панель для смены пароля.'], 400);
+        if (! $user) {
+            throw ValidationException::withMessages(['email' => ['Пользователь не найден.']]);
+        }
+
+        $status = Password::reset($validated, function (User $user, string $password) {
+            $user->forceFill(['password' => Hash::make($password)])->save();
+            // Пароль узнали посторонние — закрываем все текущие сессии сотрудника
+            $user->tokens()->delete();
+            app(PushNotificationService::class)->forgetUserDevices($user->id);
+        });
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json(['message' => __($status)], 400);
+        }
+
+        return response()->json(['message' => 'Пароль успешно изменён.']);
     }
+
+    // Непогашенные долги покупателя для профиля. Отменённые долги не
+    // показываем (по ним ничего не должны), состав заказа с товарами — тоже:
+    // в товарах есть закупочная цена
     public function myDebts(Request $request)
     {
         $debts = $request->user()->debts()
-            ->where('status', '!=', 'paid') 
-            ->with(['payments', 'order.items.product'])
+            ->whereIn('status', ['active', 'partial'])
+            ->with(['payments', 'order:id,order_number'])
             ->latest()
             ->get();
 

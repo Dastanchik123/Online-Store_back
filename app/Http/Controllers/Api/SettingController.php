@@ -46,7 +46,7 @@ class SettingController extends Controller
             'receipt_header', 'receipt_title', 'receipt_phone', 'receipt_footer',
             'receipt_public_url',
             'label_template_price_tag', 'label_template_barcode',
-            'label_active_template_price_tag', 'label_active_template_barcode',
+            'label_active_template_price_tag', 'label_active_template_barcode', 'label_active_template_weighted',
             'label_templates_all', 'print_label_queue', 'pos_hot_groups',
             'weighted_barcode_prefix', 'weighted_barcode_weight_digits',
         ];
@@ -79,7 +79,7 @@ class SettingController extends Controller
         // Адрес сайта для QR на чеке: {адрес}/receipt/{uuid заказа}
         'receipt_public_url',
         'label_template_price_tag', 'label_template_barcode',
-        'label_active_template_price_tag', 'label_active_template_barcode',
+        'label_active_template_price_tag', 'label_active_template_barcode', 'label_active_template_weighted',
         'label_templates_all', 'print_label_queue',
         'weighted_barcode_prefix', 'weighted_barcode_weight_digits',
     ];

@@ -44,6 +44,7 @@ class StoreSeeder extends Seeder
             ['role' => 'manager', 'permission' => 'orders.edit'],
             ['role' => 'manager', 'permission' => 'products.view'],
             ['role' => 'manager', 'permission' => 'products.edit'],
+            ['role' => 'manager', 'permission' => 'labels.print_weighted'],
             ['role' => 'manager', 'permission' => 'customers.view'],
 
             // Раньше права закупщика/кассира существовали только как хардкод во
@@ -52,6 +53,7 @@ class StoreSeeder extends Seeder
             ['role' => 'purchaser', 'permission' => 'purchaser.access'],
             ['role' => 'purchaser', 'permission' => 'products.view'],
             ['role' => 'purchaser', 'permission' => 'products.edit'],
+            ['role' => 'purchaser', 'permission' => 'labels.print_weighted'],
             ['role' => 'purchaser', 'permission' => 'categories.manage'],
             ['role' => 'purchaser', 'permission' => 'suppliers.manage'],
             ['role' => 'purchaser', 'permission' => 'purchases.manage'],
@@ -61,6 +63,7 @@ class StoreSeeder extends Seeder
 
             ['role' => 'cashier', 'permission' => 'cashier.access'],
             ['role' => 'cashier', 'permission' => 'pos.access'],
+            ['role' => 'cashier', 'permission' => 'pos.debt_sale'],
 
             ['role' => 'admin', 'permission' => 'reports.view'],
             ['role' => 'admin', 'permission' => 'settings.edit'],

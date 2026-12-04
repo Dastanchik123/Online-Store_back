@@ -244,6 +244,11 @@ class ReportController extends Controller
 
     public function order(Order $order)
     {
+        // Покупатель — только свой заказ. 404, а не 403: номера идут подряд,
+        // и чужие заказы не должны выдавать, что они существуют
+        $viewer = request()->user();
+        abort_if($viewer->role === 'user' && (int) $order->user_id !== (int) $viewer->id, 404);
+
         $order->load(['items.product', 'user', 'shippingAddress', 'staff']);
         $settings = $this->getReceiptSettings();
 

@@ -198,15 +198,19 @@
     <div class="tpl-actions">
       <button id="btnSyncFromDb">🔄 Обновить из базы</button>
     </div>
-    <label class="field"><span>Использовать этот шаблон как</span>
-      <select id="tplRole">
-        <option value="none">— не используется для печати —</option>
-        <option value="price_tag">Ценник (обычная печать)</option>
-        <option value="barcode">Штрихкод-этикетка</option>
+    <label class="field"><span>Тип шаблона</span>
+      <select id="tplKind">
+        <option value="price_tag">Ценник (на полку, печать сеткой)</option>
+        <option value="barcode">Этикетка со штрихкодом (на товар)</option>
       </select>
     </label>
+    <label class="field" style="flex-direction:row;align-items:center;gap:6px;">
+      <input type="checkbox" id="tplDefault" style="width:auto;">
+      <span id="tplDefaultLabel">Основной шаблон для ценников</span>
+    </label>
     <div style="font-size:10.5px;color:var(--muted);margin:-4px 0 8px;">
-      Шаблон с ролью автоматически применяется на кассе и при печати — без отдельного сохранения.
+      Ценник печатается только как ценник, этикетка — только как этикетка.
+      Основной шаблон своего типа применяется на кассе и в кнопках печати без выбора шаблона.
     </div>
     <hr class="sep">
     <h3 class="panel-title">Размер этикетки</h3>
@@ -399,6 +403,7 @@ function demoTemplate(){
     name: 'Демо-шаблон 58×40',
     width: 58,
     height: 40,
+    kind: 'price_tag',
     role: 'none',
     elements: []
   };
@@ -452,8 +457,9 @@ function scheduleParentSync(){
   if(!isEmbedded) return; // открыт не во фрейме — синхронизировать некуда
   clearTimeout(_parentSyncTimer);
   _parentSyncTimer = setTimeout(()=>{
-    const priceTagTpl = state.templates.find(t=>t.role==='price_tag') || null;
-    const barcodeTpl = state.templates.find(t=>t.role==='barcode') || null;
+    state.templates.forEach(normalizeTemplateKind);
+    const priceTagTpl = state.templates.find(t=>t.kind==='price_tag' && t.role==='price_tag') || null;
+    const barcodeTpl = state.templates.find(t=>t.kind==='barcode' && t.role==='barcode') || null;
     window.parent.postMessage({
       source: 'label-editor',
       priceTag: priceTagTpl ? JSON.parse(JSON.stringify(priceTagTpl)) : null,
@@ -478,6 +484,7 @@ function load(){
   try{ raw = JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ raw = null; }
   if(raw && raw.templates && raw.templates.length){
     state.templates = raw.templates;
+    state.templates.forEach(normalizeTemplateKind);
     state.activeTemplateId = raw.activeTemplateId || raw.templates[0].id;
     state.products = raw.products || [];
     state.settings = Object.assign(defaultSettings(), raw.settings||{});
@@ -491,6 +498,7 @@ function load(){
 
 function adoptTemplatesFromParent(list){
   state.templates = JSON.parse(JSON.stringify(list));
+  state.templates.forEach(normalizeTemplateKind);
   state.activeTemplateId = state.templates[0].id;
   state.selectedElementId = null;
   save();
@@ -546,6 +554,24 @@ function createElement(type){
   }
   return base;
 }
+
+/* ===================== ТИП ШАБЛОНА ===================== */
+// kind — жёсткий тип шаблона: 'price_tag' (ценник) или 'barcode' (этикетка
+// со штрихкодом). Печать (app/utils/labelTemplateKind.ts + usePrinter.ts)
+// не даёт напечатать шаблон не своего типа. role — только отметка
+// «основной шаблон своего типа»: всегда равна kind или 'none'.
+// Определение типа у старых шаблонов (без kind) совпадает с
+// getLabelTemplateKind в app/utils/labelTemplateKind.ts.
+function normalizeTemplateKind(t){
+  if(!t) return t;
+  if(t.kind !== 'price_tag' && t.kind !== 'barcode'){
+    t.kind = (t.role === 'price_tag' || t.role === 'barcode') ? t.role
+      : (/ценник/i.test(String(t.name||'')) ? 'price_tag' : 'barcode');
+  }
+  if(t.role !== t.kind) t.role = 'none';
+  return t;
+}
+function kindTitle(kind){ return kind === 'price_tag' ? 'Ценник' : 'Этикетка'; }
 
 /* ===================== ДОСТУП К ДАННЫМ ===================== */
 function activeTemplate(){
@@ -1071,8 +1097,10 @@ function renderTplList(){
   state.templates.forEach(t=>{
     const row = document.createElement('div');
     row.className = 'tpl-item'+(t.id===state.activeTemplateId?' active':'');
-    const roleBadge = t.role==='price_tag' ? ' <span class="role-badge">★ Ценник</span>'
-      : t.role==='barcode' ? ' <span class="role-badge">★ Штрихкод</span>' : '';
+    normalizeTemplateKind(t);
+    const isMain = t.role === t.kind;
+    const roleBadge = ' <span class="role-badge"' + (isMain ? '' : ' style="color:var(--muted);font-weight:600;"') + '>'
+      + (isMain ? '★ ' : '') + kindTitle(t.kind) + '</span>';
     row.innerHTML = `<span class="name">${escapeHtml(t.name)}${roleBadge}</span><span class="meta">${t.width}×${t.height}</span>`;
     row.addEventListener('click', ()=>{
       state.activeTemplateId = t.id; state.selectedElementId=null; save();
@@ -1091,20 +1119,29 @@ function syncTplSizeInputs(){
 function syncTplRoleSelect(){
   const t = activeTemplate();
   if(!t) return;
-  document.getElementById('tplRole').value = t.role || 'none';
+  normalizeTemplateKind(t);
+  document.getElementById('tplKind').value = t.kind;
+  document.getElementById('tplDefault').checked = t.role === t.kind;
+  document.getElementById('tplDefaultLabel').textContent =
+    t.kind === 'price_tag' ? 'Основной шаблон для ценников' : 'Основной шаблон для этикеток';
 }
 
 document.getElementById('btnNewTpl').addEventListener('click', async ()=>{
   const name = await showPromptModal('Название нового шаблона:', 'Новый шаблон');
   if(!name) return;
-  const t = {id:uid(), name, width:58, height:40, role:'none', elements:[]};
+  // Тип нового шаблона — как у открытого сейчас; сменить можно в «Тип шаблона»
+  const cur = activeTemplate();
+  const kind = cur ? normalizeTemplateKind(cur).kind : 'price_tag';
+  const t = {id:uid(), name, width:58, height:40, kind, role:'none', elements:[]};
   state.templates.push(t); state.activeTemplateId = t.id; state.selectedElementId=null;
   save(); renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
+  toast('Тип нового шаблона: ' + kindTitle(kind) + ' — при необходимости смените его в поле «Тип шаблона»');
 });
 document.getElementById('btnDupTpl').addEventListener('click', ()=>{
   const t = activeTemplate(); if(!t) return;
   const copy = JSON.parse(JSON.stringify(t));
-  copy.id = uid(); copy.name = t.name + ' (копия)'; copy.role = 'none';
+  normalizeTemplateKind(t);
+  copy.id = uid(); copy.name = t.name + ' (копия)'; copy.kind = t.kind; copy.role = 'none';
   copy.elements.forEach(e=> e.id = uid());
   state.templates.push(copy); state.activeTemplateId = copy.id;
   save(); renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
@@ -1124,18 +1161,33 @@ document.getElementById('btnDelTpl').addEventListener('click', async ()=>{
   state.selectedElementId = null;
   save(); renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
 });
-document.getElementById('tplRole').addEventListener('change', (ev)=>{
+document.getElementById('tplKind').addEventListener('change', (ev)=>{
   const t = activeTemplate(); if(!t) return;
-  const newRole = ev.target.value;
-  if(newRole !== 'none'){
-    // Роль эксклюзивна — только один шаблон может быть активным ценником/этикеткой
-    state.templates.forEach(other=>{ if(other.id !== t.id && other.role === newRole) other.role = 'none'; });
+  normalizeTemplateKind(t);
+  const newKind = ev.target.value === 'price_tag' ? 'price_tag' : 'barcode';
+  if(newKind === t.kind) return;
+  const wasMain = t.role === t.kind;
+  t.kind = newKind;
+  t.role = 'none'; // основным он был для прежнего типа — для нового выбирается заново
+  save(); renderTplList(); syncTplRoleSelect();
+  toast('Тип шаблона: ' + kindTitle(newKind) + ' — печатать его можно только как '
+    + (newKind === 'price_tag' ? 'ценник' : 'этикетку')
+    + (wasMain ? '. Основной шаблон прежнего типа снят' : ''));
+});
+document.getElementById('tplDefault').addEventListener('change', (ev)=>{
+  const t = activeTemplate(); if(!t) return;
+  normalizeTemplateKind(t);
+  if(ev.target.checked){
+    // Основной — только один на каждый тип
+    state.templates.forEach(other=>{ if(other.id !== t.id && other.role === t.kind) other.role = 'none'; });
+    t.role = t.kind;
+  } else {
+    t.role = 'none';
   }
-  t.role = newRole;
   save(); renderTplList();
-  toast(newRole==='none'
-    ? 'Шаблон больше не используется при реальной печати'
-    : 'Готово — теперь этот шаблон и все его изменения сразу применяются на печати');
+  toast(ev.target.checked
+    ? 'Готово — этот шаблон теперь основной для ' + (t.kind === 'price_tag' ? 'ценников' : 'этикеток')
+    : 'Шаблон больше не основной — его можно выбрать вручную на странице печати');
 });
 document.getElementById('btnExportTpl').addEventListener('click', ()=>{
   downloadJSON({templates: state.templates}, 'labels-templates.json');
@@ -1149,7 +1201,8 @@ document.getElementById('fileImportTpl').addEventListener('change', (ev)=>{
       const data = JSON.parse(reader.result);
       const tpls = data.templates || (Array.isArray(data)? data : null);
       if(!tpls) throw new Error('Не найдено поле templates');
-      tpls.forEach(t=>{ t.id = uid(); t.elements.forEach(e=> e.id = uid()); state.templates.push(t); });
+      // Импортированный шаблон не перехватывает «основной» у существующих
+      tpls.forEach(t=>{ t.id = uid(); t.elements.forEach(e=> e.id = uid()); normalizeTemplateKind(t); t.role = 'none'; state.templates.push(t); });
       save(); renderTplList(); renderCanvas();
       toast('Шаблоны импортированы: '+tpls.length);
     }catch(e){ toast('Ошибка импорта: '+e.message); }

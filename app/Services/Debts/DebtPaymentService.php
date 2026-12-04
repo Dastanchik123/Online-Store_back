@@ -9,6 +9,7 @@ use App\Models\DebtPayment;
 use App\Models\FinancialTransaction;
 use App\Models\Payment;
 use App\Services\Payments\PaymentSettlementService;
+use App\Support\Alerts;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -51,10 +52,13 @@ class DebtPaymentService
      *
      * Вызывать вне транзакции: обращение к провайдеру — внешний HTTP-запрос.
      *
+     * С $stopIfPaid новый QR не выпускается, если прежний оказался уже
+     * оплачен: покупатель мог не знать об этом и заплатить дважды.
+     *
      * @throws DebtPaymentException
      * @throws \App\Exceptions\PaymentProviderUnavailableException
      */
-    public function createQr(CustomerDebt $debt, float $amount): Payment
+    public function createQr(CustomerDebt $debt, float $amount, bool $stopIfPaid = false): Payment
     {
         $amount = round($amount, 2);
 
@@ -62,7 +66,9 @@ class DebtPaymentService
             throw new DebtPaymentException('Оплата по QR доступна только для долга по заказу. Примите наличные.');
         }
 
-        $this->cancelPendingQr($debt);
+        if ($this->cancelPendingQr($debt) && $stopIfPaid) {
+            throw new DebtPaymentException('Прежний QR уже оплачен — оплата зачтена. Проверьте остаток долга.', 409);
+        }
 
         $payment = DB::transaction(function () use ($debt, $amount) {
             $debt = CustomerDebt::whereKey($debt->id)->lockForUpdate()->firstOrFail();
@@ -200,38 +206,68 @@ class DebtPaymentService
             'payment_method' => $method,
         ]);
 
+        $this->notifyStaff($debt, $amount, $method);
+
         return $payment;
     }
 
-    private function cancelPendingQr(CustomerDebt $debt): void
+    // Уведомление персоналу о каждой выплате по долгу (в той же транзакции)
+    private function notifyStaff(CustomerDebt $debt, float $amount, string $method): void
+    {
+        $customer = $debt->user->name ?? "клиент #{$debt->user_id}";
+        $orderNumber = $debt->order->order_number ?? null;
+        $sum = fn (float $value) => rtrim(rtrim(number_format($value, 2, ',', ' '), '0'), ',');
+
+        $message = "{$customer}: оплата долга {$sum($amount)} сом "
+            . ($method === self::METHOD_QR ? 'по QR' : 'наличными')
+            . ($orderNumber ? " (заказ {$orderNumber})" : '') . '. '
+            . ($debt->status === 'paid'
+                ? 'Долг погашен полностью.'
+                : "Остаток {$sum((float) $debt->remaining_amount)} сом.");
+
+        Alerts::raise(Alerts::DEBT_PAID, $message, [
+            'debt_id'      => $debt->id,
+            'order_number' => $orderNumber,
+            'amount'       => $amount,
+            'method'       => $method,
+        ], 'low');
+    }
+
+    // true — какой-то из прежних QR уже оплачен (оплата проведена)
+    private function cancelPendingQr(CustomerDebt $debt): bool
     {
         $pending = Payment::where('customer_debt_id', $debt->id)
             ->whereIn('status', ['pending', 'processing'])
             ->get();
 
+        $paid = false;
         foreach ($pending as $payment) {
-            $this->cancelProviderPayment($payment);
+            $paid = $this->cancelProviderPayment($payment) || $paid;
         }
+
+        return $paid;
     }
 
-    private function cancelProviderPayment(Payment $payment): void
+    private function cancelProviderPayment(Payment $payment): bool
     {
         if (! $payment->transaction_id) {
             $payment->update(['status' => 'failed']);
 
-            return;
+            return false;
         }
 
         if ($this->paymentProvider->cancelPayment($payment) === PaymentProviderInterface::CANCEL_ALREADY_PAID) {
             // Уже оплачен — проводим, новый QR выпустится на меньший остаток
             app(PaymentSettlementService::class)->settleCommitted($payment->transaction_id);
 
-            return;
+            return true;
         }
 
         // Только если вебхук не успел провести этот платёж
         Payment::whereKey($payment->id)
             ->whereIn('status', ['pending', 'processing'])
             ->update(['status' => 'failed']);
+
+        return false;
     }
 }

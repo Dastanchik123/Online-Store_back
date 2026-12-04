@@ -18,6 +18,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Витрина/админка (Nuxt) — сюда ведёт ссылка в письме сброса пароля
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
+
     'asset_url' => env('ASSET_URL', null),
 
     

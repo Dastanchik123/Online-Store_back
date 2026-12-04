@@ -115,6 +115,30 @@ class PhoneLoginTest extends TestCase
         $this->assertCount(0, $this->sms->sent);
     }
 
+    // Вход для проверяющих App Store / Google Play
+    public function test_review_demo_phone_logs_in_with_fixed_code_without_sms()
+    {
+        config(['services.review_demo.phone' => '+996700000001', 'services.review_demo.code' => '2468']);
+
+        $this->sendCode('0700 000 001')->assertOk();
+        $this->assertCount(0, $this->sms->sent);
+
+        $this->verify('2468', '0700000001')->assertOk()->assertJsonStructure(['token']);
+
+        // Другие номера — как обычно, через SMS
+        $this->sendCode()->assertOk();
+        $this->assertCount(1, $this->sms->sent);
+    }
+
+    // Самостоятельного удаления аккаунта в магазине нет
+    public function test_customer_cannot_delete_own_account()
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user)->deleteJson('/api/user', ['confirm' => 'DELETE'])->assertStatus(405);
+        $this->assertNotNull(User::find($user->id));
+    }
+
     public function test_invalid_phone_is_rejected_without_sms()
     {
         $this->sendCode('12345')->assertStatus(422);

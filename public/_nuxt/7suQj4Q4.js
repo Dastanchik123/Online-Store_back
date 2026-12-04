@@ -1,0 +1,1 @@
+import{a6 as s,$ as r,a7 as u,Q as i}from"./BDw_0fBS.js";const d=s(async(n,o)=>{let e,a;const t=r();t.isAuthenticated||([e,a]=u(()=>t.initAuth()),await e,a());{if(!t.isAuth)return i("/auth/staff");if(!t.isAdmin)return i("/")}});export{d as default};

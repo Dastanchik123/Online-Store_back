@@ -53,6 +53,31 @@ return [
     // SMS-шлюз smspro.nikita.kg — коды входа покупателей по номеру телефона.
     // Без логина/пароля (локально и в тестах) SMS не отправляются, код
     // пишется в storage/logs/laravel.log (App\Services\Sms\LogSmsSender).
+    // Push-уведомления (Firebase Cloud Messaging). Путь к JSON-ключу
+    // сервисного аккаунта: консоль Firebase → Настройки проекта → Сервисные
+    // аккаунты → «Создать закрытый ключ». Файл НЕ коммитить. Пусто — push выключен.
+    'fcm' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
+    // Демо-вход для проверяющих App Store / Google Play: им нельзя прислать
+    // SMS, поэтому для ОДНОГО номера код не отправляется, а принимается
+    // заранее заданный. Выключено, пока обе переменные не заданы. Номер и код
+    // указываются в форме публикации приложения («данные для входа»).
+    'review_demo' => [
+        'phone' => env('REVIEW_DEMO_PHONE'),   // например +996700000001
+        'code'  => env('REVIEW_DEMO_CODE'),    // 4 цифры
+    ],
+
+    // Адрес по точке на карте и поиск адреса (OpenStreetMap Nominatim).
+    // Ключ не нужен. Правила публичного сервера требуют, чтобы User-Agent
+    // называл приложение, — задайте его в GEOCODER_USER_AGENT. При большом
+    // числе заказов укажите в GEOCODER_URL свой или платный Nominatim.
+    'geocoder' => [
+        'url'        => env('GEOCODER_URL', 'https://nominatim.openstreetmap.org'),
+        'user_agent' => env('GEOCODER_USER_AGENT', 'StoreAddressPicker/1.0'),
+    ],
+
     'nikita_sms' => [
         'login'    => env('NIKITA_SMS_LOGIN'),
         'password' => env('NIKITA_SMS_PASSWORD'),

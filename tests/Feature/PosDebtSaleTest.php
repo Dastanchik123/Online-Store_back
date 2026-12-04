@@ -54,6 +54,7 @@ class PosDebtSaleTest extends TestCase
     private function cashier(): User
     {
         RolePermission::firstOrCreate(['role' => 'cashier', 'permission' => 'pos.access']);
+        RolePermission::firstOrCreate(['role' => 'cashier', 'permission' => 'pos.debt_sale']);
 
         return User::factory()->create(['role' => 'cashier']);
     }
@@ -100,6 +101,48 @@ class PosDebtSaleTest extends TestCase
 
         $this->debtSale(0)->assertStatus(422);
         $this->assertEquals(0, Order::count());
+    }
+
+    public function test_debt_sale_is_rejected_without_the_permission()
+    {
+        $product = Product::factory()->create(['stock_quantity' => 10, 'price' => 1000, 'sale_price' => null, 'purchase_price' => 0]);
+        $cashier = $this->cashier();
+        RolePermission::where('role', 'cashier')->where('permission', 'pos.debt_sale')->delete();
+
+        $response = $this->actingAs($cashier)->postJson('/api/pos/sales', [
+            'items'       => [['product_id' => $product->id, 'quantity' => 1, 'price' => 1000]],
+            'cash_amount' => 100,
+            'is_debt'     => true,
+            'user_id'     => $this->customer->id,
+        ])->assertStatus(422);
+
+        $this->assertStringContainsString('нет права продавать в долг', $response->json('message'));
+        $this->assertEquals(0, Order::count());
+        $this->assertEquals(0, CustomerDebt::count());
+    }
+
+    public function test_cashier_without_debt_permission_still_sells_for_cash()
+    {
+        $product = Product::factory()->create(['stock_quantity' => 10, 'price' => 1000, 'sale_price' => null, 'purchase_price' => 0]);
+        RolePermission::firstOrCreate(['role' => 'cashier', 'permission' => 'pos.access']);
+
+        $this->actingAs(User::factory()->create(['role' => 'cashier']))->postJson('/api/pos/sales', [
+            'items'       => [['product_id' => $product->id, 'quantity' => 1, 'price' => 1000]],
+            'cash_amount' => 1000,
+        ])->assertStatus(201);
+    }
+
+    public function test_permission_migration_grants_debt_sale_to_pos_roles_only()
+    {
+        RolePermission::query()->delete();
+        RolePermission::create(['role' => 'cashier', 'permission' => 'pos.access']);
+        RolePermission::create(['role' => 'purchaser', 'permission' => 'purchaser.access']);
+
+        $migration = require database_path('migrations/2026_12_01_000001_add_pos_debt_sale_permission.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertEquals(['cashier'], RolePermission::where('permission', 'pos.debt_sale')->pluck('role')->all());
     }
 
     public function test_debt_sale_with_down_payment_creates_debt_for_the_rest()

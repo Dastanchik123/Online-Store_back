@@ -27,6 +27,25 @@ class AppServiceProvider extends ServiceProvider
                 : $app->make(\App\Services\Payments\GoPayPaymentProvider::class)
         );
 
+        // Push-уведомления: FCM, только если задан ключ сервисного аккаунта.
+        // Путь относительный — от корня проекта (base_path).
+        $this->app->singleton(\App\Services\Push\PushNotificationService::class, function () {
+            $path = config('services.fcm.credentials');
+            if (! $path) {
+                return new \App\Services\Push\PushNotificationService(null);
+            }
+            if (! preg_match('#^([a-zA-Z]:[\\\\/]|/)#', $path)) {
+                $path = base_path($path);
+            }
+            try {
+                return new \App\Services\Push\PushNotificationService(new \App\Services\Push\FcmClient($path));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error($e->getMessage());
+
+                return new \App\Services\Push\PushNotificationService(null);
+            }
+        });
+
         // SMS с кодом входа: smspro.nikita.kg, если заданы логин и пароль.
         // Локально и в тестах без них — код в лог; на проде без них — явная
         // ошибка, а не «SMS ушло» без отправки.
@@ -55,12 +74,22 @@ class AppServiceProvider extends ServiceProvider
         // Покупатель, вошедший по SMS, остаётся в системе год, а не 30 дней
         // (sanctum.expiration) — чтобы не вводить код при каждом заказе.
         // Сотрудники по-прежнему перелогиниваются по общему сроку.
+        // Вход кассира бейджем + PIN (pos-badge:<касса>) живёт одну смену, а не 30 дней.
+        // В Sanctum 2 нет срока у отдельного токена — проверяем здесь.
         \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
-            fn ($token, bool $isValid) => $isValid || (
-                $token->name === \App\Services\Auth\PhoneLoginService::TOKEN_NAME
-                && $token->created_at->gt(now()->subYear())
-                && $token->tokenable?->role === 'user'
-            )
+            function ($token, bool $isValid) {
+                if (str_starts_with((string) $token->name, 'pos-badge:')) {
+                    return $isValid && $token->created_at->gt(
+                        now()->subHours(\App\Http\Controllers\Api\PosStaffLoginController::TOKEN_HOURS)
+                    );
+                }
+
+                return $isValid || (
+                    $token->name === \App\Services\Auth\PhoneLoginService::TOKEN_NAME
+                    && $token->created_at->gt(now()->subYear())
+                    && $token->tokenable?->role === 'user'
+                );
+            }
         );
 
         try {
@@ -144,6 +173,24 @@ class AppServiceProvider extends ServiceProvider
                 $old[$field] = $product->getOriginal($field);
             }
             \App\Models\AuditLog::record('product.updated', $product, $old, $changes);
+        });
+
+        // Деньги: кто и что поменял или удалил в финансовой операции
+        $auditFinanceFields = ['type', 'amount', 'payment_method', 'category', 'description', 'created_at'];
+        \App\Models\FinancialTransaction::updated(function ($transaction) use ($auditFinanceFields) {
+            $changes = array_intersect_key($transaction->getChanges(), array_flip($auditFinanceFields));
+            if (empty($changes)) {
+                return;
+            }
+            $old = [];
+            foreach (array_keys($changes) as $field) {
+                $old[$field] = $transaction->getRawOriginal($field);
+            }
+            \App\Models\AuditLog::record('finance.updated', $transaction, $old, $changes + ['reason' => $transaction->auditReason]);
+        });
+
+        \App\Models\FinancialTransaction::deleted(function ($transaction) use ($auditFinanceFields) {
+            \App\Models\AuditLog::record('finance.deleted', $transaction, $transaction->only($auditFinanceFields), ['reason' => $transaction->auditReason]);
         });
 
         \App\Models\Setting::saved(function ($setting) {

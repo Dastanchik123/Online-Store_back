@@ -61,7 +61,12 @@ class ReviewFixesTest extends TestCase
 
     public function test_debt_sale_requires_customer()
     {
-        $this->posSale($this->cashier(), ['cash_amount' => 0, 'is_debt' => true])->assertStatus(422);
+        $cashier = $this->cashier();
+        RolePermission::firstOrCreate(['role' => 'cashier', 'permission' => 'pos.debt_sale']);
+
+        $this->posSale($cashier, ['cash_amount' => 0, 'is_debt' => true])
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => 'Для продажи в долг выберите покупателя.']);
         $this->assertEquals(0, Order::count());
     }
 

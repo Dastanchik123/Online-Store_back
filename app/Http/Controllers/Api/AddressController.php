@@ -51,6 +51,8 @@ class AddressController extends Controller
             'address_line_1' => 'required|string|max:255',
             'address_line_2' => 'nullable|string|max:255',
             'is_default' => 'boolean',
+            'latitude' => 'nullable|numeric|between:-90,90|required_with:longitude',
+            'longitude' => 'nullable|numeric|between:-180,180|required_with:latitude',
         ]);
 
         $validated['user_id'] = $user->id;
@@ -101,9 +103,11 @@ class AddressController extends Controller
             'address_line_1' => 'sometimes|required|string|max:255',
             'address_line_2' => 'nullable|string|max:255',
             'is_default' => 'boolean',
+            'latitude' => 'nullable|numeric|between:-90,90|required_with:longitude',
+            'longitude' => 'nullable|numeric|between:-180,180|required_with:latitude',
         ]);
 
-        
+
         if (isset($validated['is_default']) && $validated['is_default']) {
             Address::where('user_id', $user->id)
                 ->where('type', $address->type)

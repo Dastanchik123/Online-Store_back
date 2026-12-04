@@ -344,6 +344,30 @@ class QaAuditFixesTest extends TestCase
             ->assertSee('data-url="https://shop.kg/receipt/' . $order->uuid . '"', false);
     }
 
+    public function test_receipt_data_has_cashier_name()
+    {
+        $admin   = User::factory()->create(['role' => 'admin']);
+        $cashier = $this->cashier();
+        $product = Product::factory()->create(['stock_quantity' => 10, 'price' => 100, 'sale_price' => null, 'purchase_price' => 50]);
+
+        $this->actingAs($cashier)->postJson('/api/pos/sales', [
+            'items'       => [['product_id' => $product->id, 'quantity' => 1, 'price' => 100]],
+            'cash_amount' => 100,
+        ])->assertCreated()->assertJsonPath('cashier_name', $cashier->name);
+
+        $order = Order::latest('id')->firstOrFail();
+
+        $shown = $this->actingAs($admin)->getJson("/api/orders/{$order->id}")
+            ->assertOk()
+            ->assertJsonPath('cashier_name', $cashier->name)
+            ->json();
+        $this->assertArrayNotHasKey('staff', $shown);
+
+        $this->actingAs($admin)->get("/api/reports/order/{$order->id}/thermal/html")
+            ->assertOk()
+            ->assertSee('Кассир: ' . $cashier->name);
+    }
+
     public function test_permissions_for_unknown_role_are_rejected()
     {
         $admin = User::factory()->create(['role' => 'admin']);

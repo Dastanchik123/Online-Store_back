@@ -151,8 +151,6 @@ class DemoProductsSeeder extends Seeder
             'views_count'       => random_int(0, 2500),
             'sales_count'       => random_int(0, 300),
             'is_weighted'       => $weighted,
-            'min_weight'        => $weighted ? 0.1 : null,
-            'max_weight'        => $weighted ? 15 : null,
         ];
         $data['in_stock'] = $data['stock_quantity'] > 0;
 

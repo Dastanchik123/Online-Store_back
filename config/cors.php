@@ -12,6 +12,12 @@ return [
         'https://localhost:3000',
         'https://kurulush-store.vercel.app',
         'https://online-store-hyu-ta.fly.dev',
+        // Мобильное приложение (Capacitor): интерфейс упакован в приложение и
+        // открывается с этих origin'ов — Android (https, а в lan-сборке для
+        // отладки http) и iOS
+        'https://localhost',
+        'http://localhost',
+        'capacitor://localhost',
         // Без явного значения переменной — origin не добавляется (раньше тут был
         // fallback на '*', который вместе с supports_credentials открывал API
         // любому сайту, если переменную забыли выставить на новом деплое)

@@ -31,10 +31,32 @@ class RunQueueWorkerOnce
             return;
         }
 
+        $this->launch();
+    }
+
+    private const WORKER_ARGS = 'queue:work --stop-when-empty --tries=2 --timeout=180';
+
+    private function launch(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            // Локальный запуск на Windows: start /B отпускает воркер сразу,
+            // запрос его не ждёт. В командную строку попадает только путь к
+            // php.exe — путь проекта (кириллица и пробелы) задаётся текущей
+            // папкой, а artisan вызывается по относительному имени.
+            $command = 'start "" /B "' . PHP_BINARY . '" artisan ' . self::WORKER_ARGS . ' > NUL 2>&1';
+            $previous = getcwd();
+            chdir(base_path());
+            pclose(popen($command, 'r'));
+            chdir($previous);
+
+            return;
+        }
+
         // Абсолютный путь к php-cli, а не просто "php": php-fpm по умолчанию
         // чистит окружение (clear_env), PATH может быть недоступен дочернему
         // процессу, запущенному через exec().
+        $php = is_executable('/usr/local/bin/php') ? '/usr/local/bin/php' : PHP_BINARY;
         $artisan = escapeshellarg(base_path('artisan'));
-        exec("/usr/local/bin/php {$artisan} queue:work --stop-when-empty --tries=2 --timeout=180 > /dev/null 2>&1 &");
+        exec(escapeshellarg($php) . " {$artisan} " . self::WORKER_ARGS . ' > /dev/null 2>&1 &');
     }
 }

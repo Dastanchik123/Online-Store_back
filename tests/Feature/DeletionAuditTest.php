@@ -362,8 +362,32 @@ class DeletionAuditTest extends TestCase
         $admin = $this->admin();
         $ft    = FinancialTransaction::create(['type' => 'expense', 'amount' => 50, 'category' => 'other']);
 
-        $this->actingAs($admin)->deleteJson("/api/finances/{$ft->id}")->assertStatus(204);
+        $this->actingAs($admin)->deleteJson("/api/finances/{$ft->id}", ['reason' => 'Ошибочно внесли'])->assertStatus(204);
         $this->assertSoftDeleted('financial_transactions', ['id' => $ft->id]);
+    }
+
+    public function test_deleting_financial_transaction_requires_reason()
+    {
+        $admin = $this->admin();
+        $ft    = FinancialTransaction::create(['type' => 'expense', 'amount' => 50, 'category' => 'other']);
+
+        $this->actingAs($admin)->deleteJson("/api/finances/{$ft->id}")->assertStatus(422);
+        $this->assertDatabaseHas('financial_transactions', ['id' => $ft->id, 'deleted_at' => null]);
+    }
+
+    public function test_deletion_is_logged_with_reason_and_visible_in_history()
+    {
+        $admin = $this->admin();
+        $ft    = FinancialTransaction::create(['type' => 'expense', 'amount' => 50, 'category' => 'other']);
+
+        $this->actingAs($admin)->deleteJson("/api/finances/{$ft->id}", ['reason' => 'Дубль записи'])->assertStatus(204);
+
+        $history = $this->actingAs($admin)->getJson("/api/finances/{$ft->id}/history")->assertOk()->json();
+        $this->assertSame('finance.deleted', $history[0]['action']);
+        $this->assertSame('Дубль записи', $history[0]['new_values']['reason']);
+
+        $list = $this->actingAs($admin)->getJson('/api/finances?include_deleted=1')->assertOk()->json();
+        $this->assertContains($ft->id, collect($list['data'])->pluck('id')->all());
     }
 
     public function test_non_superadmin_cannot_delete_financial_transaction()
@@ -372,6 +396,93 @@ class DeletionAuditTest extends TestCase
         $ft    = FinancialTransaction::create(['type' => 'income', 'amount' => 50, 'category' => 'other']);
 
         $this->actingAs($staff)->deleteJson("/api/finances/{$ft->id}")->assertStatus(403);
+    }
+
+    public function test_system_linked_financial_transaction_cannot_be_edited()
+    {
+        $admin = $this->admin();
+        $ft    = FinancialTransaction::create([
+            'type' => 'income', 'amount' => 670, 'category' => 'debt_payment', 'payment_method' => 'qr',
+            'trackable_type' => DebtPayment::class, 'trackable_id' => 1,
+        ]);
+
+        $this->actingAs($admin)->putJson("/api/finances/{$ft->id}", [
+            'type' => 'income', 'amount' => 1, 'category' => 'other', 'payment_method' => 'bank',
+            'created_at' => '2020-01-01',
+        ])->assertStatus(409);
+
+        $fresh = $ft->fresh();
+        $this->assertEquals(670, (float) $fresh->amount);
+        $this->assertSame('debt_payment', $fresh->category);
+        $this->assertSame('qr', $fresh->payment_method);
+        $this->assertTrue($fresh->created_at->eq($ft->created_at));
+    }
+
+    public function test_manual_financial_transaction_edit_keeps_time_and_is_audited()
+    {
+        $admin = $this->admin();
+        $ft    = new FinancialTransaction(['type' => 'expense', 'amount' => 50, 'category' => 'other', 'payment_method' => 'cash']);
+        $ft->created_at = '2026-05-10 14:35:00';
+        $ft->save();
+
+        $data = ['type' => 'expense', 'amount' => 70, 'category' => 'rent', 'payment_method' => 'cash', 'reason' => 'Исправили сумму'];
+
+        // тот же день — время не обнуляется
+        $this->actingAs($admin)->putJson("/api/finances/{$ft->id}", $data + ['created_at' => '2026-05-10'])->assertStatus(200);
+        $this->assertSame('2026-05-10 14:35:00', $ft->fresh()->created_at->format('Y-m-d H:i:s'));
+        $this->assertEquals(70, (float) $ft->fresh()->amount);
+
+        // другой день — меняется только дата
+        $this->actingAs($admin)->putJson("/api/finances/{$ft->id}", $data + ['created_at' => '2026-05-08'])->assertStatus(200);
+        $this->assertSame('2026-05-08 14:35:00', $ft->fresh()->created_at->format('Y-m-d H:i:s'));
+
+        $log = \App\Models\AuditLog::where('action', 'finance.updated')->orderBy('id')->first();
+        $this->assertSame($admin->id, $log->user_id);
+        $this->assertEquals(50, (float) $log->old_values['amount']);
+        $this->assertEquals(70, (float) $log->new_values['amount']);
+    }
+
+    public function test_manual_financial_transaction_gets_current_time_on_create()
+    {
+        $this->travelTo(now()->setTime(16, 20, 5));
+
+        $this->actingAs($this->admin())->postJson('/api/finances', [
+            'type' => 'expense', 'amount' => 10, 'category' => 'other', 'payment_method' => 'cash',
+            'created_at' => '2026-05-10',
+        ])->assertStatus(201);
+
+        $this->assertSame('2026-05-10 16:20:05', FinancialTransaction::first()->created_at->format('Y-m-d H:i:s'));
+    }
+
+    public function test_manual_financial_transaction_cannot_use_system_category_or_zero_amount()
+    {
+        $this->actingAs($this->admin())->postJson('/api/finances', [
+            'type' => 'income', 'amount' => 0, 'category' => 'debt_payment', 'payment_method' => 'cash',
+        ])->assertStatus(422)->assertJsonValidationErrors(['amount', 'category']);
+
+        $this->assertSame(0, FinancialTransaction::count());
+    }
+
+    public function test_finances_list_is_paginated_with_totals_for_all_pages()
+    {
+        for ($i = 0; $i < 25; $i++) {
+            FinancialTransaction::create(['type' => 'expense', 'amount' => 10, 'category' => 'other', 'payment_method' => 'cash']);
+        }
+        FinancialTransaction::create(['type' => 'income', 'amount' => 7, 'category' => 'other', 'payment_method' => 'qr']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->getJson('/api/finances?type=expense&page=2')
+            ->assertStatus(200)
+            ->assertJsonPath('total', 25)
+            ->assertJsonPath('last_page', 2)
+            ->assertJsonCount(5, 'data')
+            ->assertJsonPath('totals.expense', 250)
+            ->assertJsonPath('totals.income', 0);
+
+        // «Безнал» показывает и QR, а не только bank
+        $this->actingAs($admin)->getJson('/api/finances?payment_method=bank')
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('totals.income', 7);
     }
 
     // ---------------------------------------------------------------

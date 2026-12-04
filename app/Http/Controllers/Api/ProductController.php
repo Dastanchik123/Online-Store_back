@@ -103,6 +103,10 @@ class ProductController extends Controller
             $query->where('is_hot', $request->boolean('is_hot'));
         }
 
+        if ($request->has('is_weighted')) {
+            $query->where('is_weighted', $request->boolean('is_weighted'));
+        }
+
         // Мониторинг остатков: фильтр по уровню остатка на сервере — раньше
         // фронт фильтровал только загруженную страницу из 100 товаров
         switch ($request->get('stock_status')) {
@@ -122,15 +126,26 @@ class ProductController extends Controller
         }
 
         $isSearching = false;
+        // ilike — только Postgres; на sqlite/mysql (тесты, песочница) — like
+        $likeOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
         if ($request->filled('search') && $request->boolean('search_strict')) {
             // Строгий поиск (админ-список): только вхождение подстроки в
             // название или артикул без учёта регистра — никаких «похожих»
             // товаров по триграммам и поиска по описанию
             $search = trim($request->search);
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('sku', 'ilike', "%{$search}%");
+            $query->where(function ($q) use ($search, $likeOp) {
+                $q->where('name', $likeOp, "%{$search}%")
+                    ->orWhere('sku', $likeOp, "%{$search}%");
+            });
+        } elseif ($request->filled('search') && DB::connection()->getDriverName() !== 'pgsql') {
+            // Не Postgres: нет similarity/levenshtein — простой поиск подстрокой
+            $search      = trim($request->search);
+            $isSearching = true;
+            $query->where(function ($q) use ($search, $likeOp) {
+                $q->where('name', $likeOp, "%{$search}%")
+                    ->orWhere('sku', $likeOp, "%{$search}%")
+                    ->orWhere('description', $likeOp, "%{$search}%");
             });
         } elseif ($request->filled('search')) {
             $search      = trim($request->search);
@@ -439,13 +454,6 @@ class ProductController extends Controller
 
         $weightKg = (float) $request->weight_kg;
 
-        if ($product->min_weight !== null && $weightKg < (float) $product->min_weight) {
-            return response()->json(['message' => "Вес меньше допустимого минимума ({$product->min_weight} {$product->unit})"], 422);
-        }
-        if ($product->max_weight !== null && $weightKg > (float) $product->max_weight) {
-            return response()->json(['message' => "Вес превышает допустимый максимум ({$product->max_weight} {$product->unit})"], 422);
-        }
-
         try {
             $code = $weightedBarcodeService->generate($product, $weightKg);
         } catch (\InvalidArgumentException $e) {
@@ -536,8 +544,9 @@ class ProductController extends Controller
 
         if (!empty($item['extracted_text'])) {
             $text = trim($item['extracted_text']);
-            $byText = (clone $base)->where(function ($q) use ($text) {
-                $q->where('name', 'ilike', "%{$text}%")->orWhere('sku', 'ilike', "%{$text}%");
+            $textOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $byText = (clone $base)->where(function ($q) use ($text, $textOp) {
+                $q->where('name', $textOp, "%{$text}%")->orWhere('sku', $textOp, "%{$text}%");
             })->with('category:id,name')->limit($limit)->get();
             if ($byText->isNotEmpty()) {
                 return $byText->values();

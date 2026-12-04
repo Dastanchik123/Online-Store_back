@@ -402,6 +402,8 @@ class OrderController extends Controller
         $order->load('items.product', 'shippingAddress', 'billingAddress', 'payments');
         $order->setAttribute('paid_by_bank', $order->isPaidByBank());
         $order->setAttribute('payment_deadline', $this->paymentDeadline($order));
+        // Для перепечатки чека: только имя кассира — заказ видит и покупатель
+        $order->setAttribute('cashier_name', $order->staff()->value('name'));
         $this->hideCostFor($user, [$order]);
         return response()->json($order);
     }
@@ -752,8 +754,12 @@ class OrderController extends Controller
     
     public function returnItems(Request $request, Order $order)
     {
-        if (!Auth::user()->hasPermission('orders.edit')) {
-            return response()->json(['message' => 'Forbidden. Missing permission: orders.edit'], 403);
+        // Возврат: право «Управление заказами» (любой заказ) или отдельное право
+        // «Возврат на кассе» (pos.return) — только для продаж с кассы.
+        $user = Auth::user();
+        $canReturnPos = $order->channel === Order::CHANNEL_POS && $user->hasPermission('pos.return');
+        if (! $user->hasPermission('orders.edit') && ! $canReturnPos) {
+            return response()->json(['message' => 'Forbidden. Missing permission: orders.edit or pos.return'], 403);
         }
 
         $validated = $request->validate([
