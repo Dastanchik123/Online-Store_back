@@ -1,0 +1,1 @@
+import{a8 as i,A as o,a9 as r,V as a}from"./B7l84FuU.js";const f=i(async(u,n)=>{let e,s;const t=o();t.isAuthenticated||([e,s]=r(()=>t.initAuth()),await e,s());{if(!t.isAuth)return a("/auth/staff");if(!t.hasPermission("pos.access")&&!t.hasPermission("cashier.access"))return a("/")}});export{f as default};

@@ -9,6 +9,7 @@
   :root{
     --accent:#2f6fed;
     --accent-dark:#1f56c4;
+    --accent-soft:#e7eefd;
     --bg:#f2f4f8;
     --panel:#ffffff;
     --border:#dde2ea;
@@ -38,57 +39,84 @@
     color:var(--text);
     border-radius:6px;
     padding:6px 10px;
+    min-height:30px;
     font-size:12.5px;
-    transition:background .12s, border-color .12s;
+    transition:background .12s, border-color .12s, color .12s;
   }
   button:hover{background:#eef2fb;border-color:#c7d2e6;}
+  button:active{background:#e3eafa;}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
   button.primary:hover{background:var(--accent-dark);}
   button.danger{color:var(--danger);}
   button.danger:hover{background:#fdeceb;border-color:#f3b9b6;}
   button:disabled{opacity:.4;cursor:not-allowed;}
-  button.icon-btn{padding:6px 8px;}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+    outline:2px solid var(--accent);outline-offset:1px;
+  }
   input[type=text],input[type=number],input[type=date],select,textarea{
     font-family:inherit;
     font-size:12.5px;
     padding:6px 8px;
+    min-height:30px;
     border:1px solid var(--border);
     border-radius:6px;
     background:#fff;
     color:var(--text);
     width:100%;
   }
-  textarea{resize:vertical;min-height:44px;}
+  input[type=color]{width:100%;height:30px;padding:2px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;}
+  textarea{resize:vertical;min-height:54px;}
+  input:disabled,select:disabled{background:#f4f6fa;color:var(--muted);}
   label.field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);margin-bottom:8px;}
   label.field > span{font-weight:600;color:var(--text);}
   .row{display:flex;gap:8px;}
   .row > *{flex:1;min-width:0;}
   .checkbox-row{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:8px;cursor:pointer;}
-  .checkbox-row input{width:auto;}
+  .checkbox-row input{width:auto;margin:0;}
+  .hint{font-size:11px;color:var(--muted);line-height:1.4;margin:0 0 8px;}
+  .hint.warn{color:#b45309;}
   hr.sep{border:none;border-top:1px solid var(--border);margin:10px 0;}
+
+  /* segmented */
+  .seg{display:flex;}
+  .seg button{flex:1;border-radius:0;margin-left:-1px;padding:5px 4px;}
+  .seg button:first-child{border-radius:6px 0 0 6px;margin-left:0;}
+  .seg button:last-child{border-radius:0 6px 6px 0;}
+  .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff;position:relative;z-index:1;}
 
   /* top bar */
   #topbar{
-    display:flex;align-items:center;gap:14px;
-    padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--border);
-    flex-shrink:0;
+    display:flex;align-items:center;gap:10px;
+    padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+    flex-shrink:0;min-height:44px;
   }
-  #topbar h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap;}
+  #topbar h1{font-size:14.5px;margin:0;font-weight:700;white-space:nowrap;}
   #topbar .spacer{flex:1;}
+  #tpl-name-display{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .hist-btns{display:flex;gap:4px;}
+  .hist-btns button{padding:4px 9px;}
 
   /* main layout */
-  #view-editor{display:none;flex:1;min-height:0;}
-  #view-editor.active{display:flex;}
+  #view-editor{display:flex;flex:1;min-height:0;}
   .col{background:var(--panel);overflow-y:auto;}
-  #sidebar-left{width:250px;border-right:1px solid var(--border);flex-shrink:0;padding:12px;}
+  #sidebar-left{width:272px;border-right:1px solid var(--border);flex-shrink:0;padding:6px 12px 12px;}
   #sidebar-right{width:280px;border-left:1px solid var(--border);flex-shrink:0;padding:12px;}
-  #canvas-area{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:20px;overflow:auto;background:
-    linear-gradient(#e9edf4,#e9edf4);}
-  #canvas-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;justify-content:center;}
-  #canvas-wrap{padding:40px;}
+  #canvas-area{flex:1;min-width:0;display:flex;flex-direction:column;background:#e9edf4;}
+  #canvas-toolbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;
+  }
+  #canvas-toolbar .mini-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+  #canvas-toolbar .mini-field select{width:200px;}
+  #canvas-toolbar .vsep{width:1px;height:20px;background:var(--border);}
+  .zoom-ctl{display:flex;align-items:center;gap:2px;}
+  .zoom-ctl button{padding:4px 9px;min-width:30px;}
+  #zoomLabel{min-width:52px;font-variant-numeric:tabular-nums;}
+  #canvas-scroll{flex:1;min-height:0;overflow:auto;display:flex;touch-action:pan-x pan-y;}
+  #canvas-wrap{margin:auto;padding:40px;}
   #canvas{
     position:relative;background:#fff;box-shadow:0 2px 18px rgba(20,30,60,.18);
-    transform-origin: top left;
+    touch-action:none;
   }
   #canvas.show-grid{
     background-image:
@@ -105,11 +133,12 @@
     white-space:pre-wrap;
     word-break:break-word;
   }
+  #canvas .label-el:hover{outline:1px dashed rgba(47,111,237,.55);}
   .label-el.align-left{justify-content:flex-start;text-align:left;}
   .label-el.align-center{justify-content:center;text-align:center;}
   .label-el.align-right{justify-content:flex-end;text-align:right;}
   .label-el .inner{width:100%;}
-  .label-el.selected{outline:1.4px dashed var(--accent);}
+  #canvas .label-el.selected{outline:1.4px solid var(--accent);overflow:visible;}
   .label-el.type-frame{background:transparent;}
   .handle{
     position:absolute;width:9px;height:9px;background:var(--accent);border:1px solid #fff;
@@ -119,32 +148,62 @@
   .h-ne{right:-5px;top:-5px;cursor:nesw-resize;}
   .h-sw{left:-5px;bottom:-5px;cursor:nesw-resize;}
   .h-se{right:-5px;bottom:-5px;cursor:nwse-resize;}
+  #canvas-status{
+    padding:4px 14px;background:var(--panel);border-top:1px solid var(--border);
+    font-size:11px;color:var(--muted);flex-shrink:0;display:flex;gap:14px;flex-wrap:wrap;
+  }
 
-  h3.panel-title{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px;}
-  .tpl-list{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+  /* collapsible sections */
+  details.sec{border-bottom:1px solid var(--border);padding:2px 0 8px;}
+  details.sec > summary{
+    list-style:none;cursor:pointer;padding:9px 0 7px;
+    font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--muted);
+    display:flex;align-items:center;gap:6px;user-select:none;
+  }
+  details.sec > summary::-webkit-details-marker{display:none;}
+  details.sec > summary::before{content:'▸';font-size:10px;transition:transform .12s;}
+  details.sec[open] > summary::before{transform:rotate(90deg);}
+  details.sec > summary:hover{color:var(--text);}
+  h3.panel-title{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px;}
+
+  .tpl-list{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;max-height:190px;overflow-y:auto;}
   .tpl-item{
     display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:6px;cursor:pointer;
     border:1px solid transparent;
   }
   .tpl-item:hover{background:#f1f4fa;}
-  .tpl-item.active{background:#e7eefd;border-color:#c3d3f8;}
-  .tpl-item .name{flex:1;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .tpl-item .meta{font-size:10.5px;color:var(--muted);}
+  .tpl-item.active{background:var(--accent-soft);border-color:#c3d3f8;}
+  .tpl-item .name{flex:1;min-width:0;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tpl-item .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;}
   .role-badge{font-size:10px;font-weight:700;color:var(--accent);white-space:nowrap;}
-  .tpl-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
-  .tpl-actions button{flex:1;}
+  .tpl-actions{display:grid;gap:6px;margin-bottom:6px;}
+  .tpl-actions.c4{grid-template-columns:repeat(4,1fr);}
+  .tpl-actions.c3{grid-template-columns:repeat(3,1fr);}
+  .tpl-actions button{padding:5px 2px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;}
+  .tpl-actions button .ic{font-size:14px;}
+  .tpl-actions.c3 button{flex-direction:row;justify-content:center;gap:4px;}
 
-  .elbtn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-  .elbtn-grid button{text-align:left;padding:8px 8px;font-size:11.8px;display:flex;flex-direction:column;gap:2px;}
-  .elbtn-grid button .ic{font-size:15px;}
+  .elgroup{font-size:10.5px;color:var(--muted);margin:6px 0 4px;font-weight:600;}
+  .elbtn-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  .elbtn-grid button{text-align:left;padding:6px 8px;font-size:12px;display:flex;align-items:center;gap:7px;}
+  .elbtn-grid button .ic{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+  .elbtn-grid button .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
-  .layer-list{display:flex;flex-direction:column;gap:3px;margin-top:8px;max-height:180px;overflow-y:auto;}
-  .layer-item{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:5px;font-size:11.5px;cursor:pointer;}
+  .layer-list{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow-y:auto;}
+  .layer-item{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:5px;font-size:12px;cursor:pointer;}
   .layer-item:hover{background:#f1f4fa;}
-  .layer-item.active{background:#e7eefd;}
+  .layer-item.active{background:var(--accent-soft);}
   .layer-item .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .layer-item .mv{display:none;gap:2px;}
+  .layer-item.active .mv{display:flex;}
+  .layer-item .mv button{padding:0 5px;min-height:20px;font-size:10px;line-height:1;}
 
-  .empty-hint{color:var(--muted);font-size:12px;text-align:center;padding:30px 10px;}
+  .empty-hint{color:var(--muted);font-size:12px;text-align:center;padding:26px 10px;line-height:1.5;}
+  .props-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;margin-bottom:12px;}
+  .props-head .ic{width:28px;height:28px;border-radius:7px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .props-title{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin:12px 0 6px;}
+  .kbd{display:inline-block;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:10px;background:#fafbfd;color:var(--text);}
+  .shortcuts{margin-top:14px;font-size:11px;color:var(--muted);line-height:1.9;}
 
   ::-webkit-scrollbar{width:9px;height:9px;}
   ::-webkit-scrollbar-thumb{background:#c6cddb;border-radius:6px;}
@@ -152,110 +211,138 @@
 
   .toast{
     position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
-    background:#1b2333;color:#fff;padding:9px 16px;border-radius:8px;font-size:12.5px;
-    box-shadow:0 4px 16px rgba(0,0,0,.25); z-index:999; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+    background:#1b2333;color:#fff;padding:9px 16px;border-radius:8px;font-size:12.5px;max-width:80vw;
+    box-shadow:0 4px 16px rgba(0,0,0,.25); z-index:2500; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
 
   .modal-overlay{
-    position:fixed;inset:0;background:transparent;
+    position:fixed;inset:0;background:rgba(20,30,60,.28);
     display:flex;align-items:center;justify-content:center;z-index:2000;
   }
   .modal-box{
-    background:#fff;border-radius:12px;padding:20px;width:320px;
+    background:#fff;border-radius:12px;padding:20px;width:340px;max-width:92vw;
     box-shadow:0 12px 40px rgba(0,0,0,.28);
   }
   .modal-title{font-weight:700;font-size:14px;margin-bottom:8px;}
   .modal-message{font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.4;}
   .modal-input{margin-bottom:16px;}
   .modal-actions{display:flex;justify-content:flex-end;gap:8px;}
+
+  @media (max-width:1100px){
+    #sidebar-left{width:236px;}
+    #sidebar-right{width:244px;}
+    #canvas-toolbar .mini-field select{width:150px;}
+  }
 </style>
 </head>
 <body>
 
 <div id="topbar">
   <h1>🏷️ Редактор этикеток</h1>
+  <div class="hist-btns">
+    <button id="btnUndo" title="Отменить (Ctrl+Z)" disabled>↶ Отменить</button>
+    <button id="btnRedo" title="Вернуть (Ctrl+Y)" disabled>↷ Вернуть</button>
+  </div>
   <div class="spacer"></div>
-  <span id="tpl-name-display" style="font-size:12px;color:var(--muted)"></span>
+  <span id="tpl-name-display"></span>
 </div>
 
-<!-- ===================== EDITOR TAB ===================== -->
-<div id="view-editor" class="active">
+<div id="view-editor">
   <div id="sidebar-left" class="col">
-    <h3 class="panel-title">Шаблоны</h3>
-    <div class="tpl-list" id="tplList"></div>
-    <div class="tpl-actions">
-      <button id="btnNewTpl">➕ Создать</button>
-      <button id="btnDupTpl">⧉ Дублировать</button>
-      <button id="btnRenameTpl">✎ Переименовать</button>
-      <button id="btnDelTpl" class="danger">🗑 Удалить</button>
-    </div>
-    <div class="tpl-actions">
-      <button id="btnExportTpl">⬇ Экспорт JSON</button>
-      <button id="btnImportTpl">⬆ Импорт JSON</button>
-      <input type="file" id="fileImportTpl" accept=".json" style="display:none">
-    </div>
-    <div class="tpl-actions">
-      <button id="btnSyncFromDb">🔄 Обновить из базы</button>
-    </div>
-    <label class="field"><span>Тип шаблона</span>
-      <select id="tplKind">
-        <option value="price_tag">Ценник (на полку, печать сеткой)</option>
-        <option value="barcode">Этикетка со штрихкодом (на товар)</option>
-      </select>
-    </label>
-    <label class="field" style="flex-direction:row;align-items:center;gap:6px;">
-      <input type="checkbox" id="tplDefault" style="width:auto;">
-      <span id="tplDefaultLabel">Основной шаблон для ценников</span>
-    </label>
-    <div style="font-size:10.5px;color:var(--muted);margin:-4px 0 8px;">
-      Ценник печатается только как ценник, этикетка — только как этикетка.
-      Основной шаблон своего типа применяется на кассе и в кнопках печати без выбора шаблона.
-    </div>
-    <hr class="sep">
-    <h3 class="panel-title">Размер этикетки</h3>
-    <div class="row">
-      <label class="field"><span>Ширина, мм</span><input type="number" id="tplW" min="10" max="300" step="0.5"></label>
-      <label class="field"><span>Высота, мм</span><input type="number" id="tplH" min="10" max="300" step="0.5"></label>
-    </div>
-    <label class="field"><span>Пресет</span>
-      <select id="tplPreset">
-        <option value="">— свой размер —</option>
-        <option value="58x40">58×40 мм</option>
-        <option value="58x30">58×30 мм</option>
-        <option value="60x40">60×40 мм</option>
-        <option value="40x30">40×30 мм</option>
-        <option value="100x50">100×50 мм</option>
-        <option value="100x150">100×150 мм</option>
-      </select>
-    </label>
-    <hr class="sep">
-    <h3 class="panel-title">Добавить элемент</h3>
-    <div class="elbtn-grid" id="elBtnGrid"></div>
-    <hr class="sep">
-    <h3 class="panel-title">Слои</h3>
-    <div class="layer-list" id="layerList"></div>
+    <details class="sec" data-key="tpl" open>
+      <summary>Шаблоны</summary>
+      <div class="tpl-list" id="tplList"></div>
+      <div class="tpl-actions c4">
+        <button id="btnNewTpl" title="Создать новый шаблон"><span class="ic">＋</span>Создать</button>
+        <button id="btnDupTpl" title="Дублировать шаблон"><span class="ic">⧉</span>Копия</button>
+        <button id="btnRenameTpl" title="Переименовать шаблон"><span class="ic">✎</span>Имя</button>
+        <button id="btnDelTpl" class="danger" title="Удалить шаблон"><span class="ic">🗑</span>Удалить</button>
+      </div>
+      <div class="tpl-actions c3">
+        <button id="btnExportTpl" title="Экспорт шаблонов в JSON">⬇ Экспорт</button>
+        <button id="btnImportTpl" title="Импорт шаблонов из JSON">⬆ Импорт</button>
+        <button id="btnSyncFromDb" title="Заменить список шаблонов тем, что сохранено в базе">🔄 Из базы</button>
+        <input type="file" id="fileImportTpl" accept=".json" style="display:none">
+      </div>
+    </details>
+
+    <details class="sec" data-key="params" open>
+      <summary>Параметры шаблона</summary>
+      <label class="field"><span>Тип шаблона</span>
+        <select id="tplKind">
+          <option value="price_tag">Ценник (на полку, печать сеткой)</option>
+          <option value="barcode">Этикетка со штрихкодом (на товар)</option>
+          <option value="weighted">Весовая этикетка (штрихкод с весом)</option>
+        </select>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="tplDefault">
+        <span id="tplDefaultLabel">Основной шаблон для ценников</span>
+      </label>
+      <p class="hint">
+        Ценник печатается только как ценник, этикетка — только как этикетка.
+        Основной шаблон своего типа применяется на кассе и в кнопках печати без выбора шаблона.
+      </p>
+      <div class="row">
+        <label class="field"><span>Ширина, мм</span><input type="number" id="tplW" min="10" max="300" step="0.5"></label>
+        <label class="field"><span>Высота, мм</span><input type="number" id="tplH" min="10" max="300" step="0.5"></label>
+      </div>
+      <label class="field"><span>Пресет размера</span>
+        <select id="tplPreset">
+          <option value="">— свой размер —</option>
+          <option value="30x20">30×20 мм</option>
+          <option value="40x30">40×30 мм</option>
+          <option value="58x30">58×30 мм</option>
+          <option value="58x40">58×40 мм</option>
+          <option value="60x40">60×40 мм</option>
+          <option value="100x50">100×50 мм</option>
+          <option value="100x150">100×150 мм</option>
+        </select>
+      </label>
+    </details>
+
+    <details class="sec" data-key="elements" open>
+      <summary>Добавить элемент</summary>
+      <div id="elBtnGrid"></div>
+    </details>
+
+    <details class="sec" data-key="layers" open>
+      <summary>Слои</summary>
+      <div class="layer-list" id="layerList"></div>
+    </details>
   </div>
 
   <div id="canvas-area">
     <div id="canvas-toolbar">
       <label class="mini-field">Предпросмотр товара
-        <select id="previewProductSelect" style="width:200px"></select>
+        <select id="previewProductSelect"></select>
       </label>
-      <button id="zoomOut">－</button>
-      <span id="zoomLabel" style="font-size:12px;width:44px;text-align:center;">100%</span>
-      <button id="zoomIn">＋</button>
+      <span class="vsep"></span>
+      <div class="zoom-ctl">
+        <button id="zoomOut" title="Уменьшить (Ctrl + колесо)">−</button>
+        <button id="zoomLabel" title="Сбросить на 100%">100%</button>
+        <button id="zoomIn" title="Увеличить (Ctrl + колесо)">+</button>
+        <button id="zoomFit" title="Вписать этикетку в окно">По размеру</button>
+      </div>
+      <span class="vsep"></span>
       <label class="checkbox-row" style="margin:0"><input type="checkbox" id="chkGrid" checked> Сетка</label>
       <label class="checkbox-row" style="margin:0"><input type="checkbox" id="chkSnap" checked> Привязка</label>
     </div>
-    <div id="canvas-wrap">
-      <div id="canvas"></div>
+    <div id="canvas-scroll">
+      <div id="canvas-wrap">
+        <div id="canvas"></div>
+      </div>
+    </div>
+    <div id="canvas-status">
+      <span id="statusSize"></span>
+      <span id="statusSel"></span>
     </div>
   </div>
 
   <div id="sidebar-right" class="col">
     <h3 class="panel-title">Свойства элемента</h3>
-    <div id="propsPanel"><div class="empty-hint">Выберите элемент на холсте или добавьте новый слева</div></div>
+    <div id="propsPanel"></div>
   </div>
 </div>
 
@@ -286,25 +373,27 @@ let _uidCounter = 0;
 function uid(){ _uidCounter++; return 'el_'+Date.now().toString(36)+'_'+_uidCounter; }
 
 function clamp(v,min,max){ return Math.min(max, Math.max(min, v)); }
+function round2(v){ return Math.round(v*100)/100; }
+const $ = (id)=>document.getElementById(id);
 
 function toast(msg){
-  const t = document.getElementById('toast');
+  const t = $('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toast._h);
-  toast._h = setTimeout(()=>t.classList.remove('show'), 2200);
+  toast._h = setTimeout(()=>t.classList.remove('show'), 2600);
 }
 
 // Замена window.prompt()/confirm(): та же роль, но не полагается на нативный
 // диалог браузера (ненадёжен во вложенных iframe, в частности в Electron).
 function showModal({title, message, withInput, defaultValue}){
   return new Promise((resolve)=>{
-    const overlay = document.getElementById('modalOverlay');
-    const titleEl = document.getElementById('modalTitle');
-    const msgEl = document.getElementById('modalMessage');
-    const inputEl = document.getElementById('modalInput');
-    const okBtn = document.getElementById('modalOkBtn');
-    const cancelBtn = document.getElementById('modalCancelBtn');
+    const overlay = $('modalOverlay');
+    const titleEl = $('modalTitle');
+    const msgEl = $('modalMessage');
+    const inputEl = $('modalInput');
+    const okBtn = $('modalOkBtn');
+    const cancelBtn = $('modalCancelBtn');
 
     titleEl.textContent = title || '';
     titleEl.style.display = title ? '' : 'none';
@@ -320,35 +409,33 @@ function showModal({title, message, withInput, defaultValue}){
       overlay.style.display = 'none';
       okBtn.removeEventListener('click', onOk);
       cancelBtn.removeEventListener('click', onCancel);
-      inputEl.removeEventListener('keydown', onKeydown);
+      overlay.removeEventListener('keydown', onKeydown);
       overlay.removeEventListener('mousedown', onOverlayClick);
       resolve(result);
     }
     function onOk(){ cleanup(withInput ? (inputEl.value.trim() || null) : true); }
     function onCancel(){ cleanup(withInput ? null : false); }
     function onKeydown(ev){
-      if(ev.key === 'Enter'){ ev.preventDefault(); onOk(); }
+      if(ev.key === 'Enter' && ev.target !== cancelBtn){ ev.preventDefault(); onOk(); }
       else if(ev.key === 'Escape'){ ev.preventDefault(); onCancel(); }
     }
     function onOverlayClick(ev){ if(ev.target === overlay) onCancel(); }
 
     okBtn.addEventListener('click', onOk);
     cancelBtn.addEventListener('click', onCancel);
-    inputEl.addEventListener('keydown', onKeydown);
+    overlay.addEventListener('keydown', onKeydown);
     overlay.addEventListener('mousedown', onOverlayClick);
   });
 }
 function showPromptModal(title, defaultValue){ return showModal({title, withInput:true, defaultValue}); }
 function showConfirmModal(message){ return showModal({message, withInput:false}); }
+function modalOpen(){ return $('modalOverlay').style.display !== 'none'; }
 
 function setNested(obj, path, value){
   const parts = path.split('.');
   let cur = obj;
   for(let i=0;i<parts.length-1;i++){ cur = cur[parts[i]]; }
   cur[parts[parts.length-1]] = value;
-}
-function getNested(obj, path){
-  return path.split('.').reduce((o,k)=> (o==null? o : o[k]), obj);
 }
 
 function escapeHtml(s){
@@ -374,12 +461,34 @@ function validateEAN13(code){
   return {valid:true};
 }
 
+/* ===================== ЛОКАЛЬНЫЕ НАСТРОЙКИ ИНТЕРФЕЙСА ===================== */
+// Масштаб, сетка, привязка, выбранный товар предпросмотра, последний открытый
+// шаблон и свёрнутые секции — это настройки самого редактора, а не данные
+// шаблонов, поэтому хранятся в localStorage всегда (в том числе внутри
+// iframe админки). Шаблоны при этом по-прежнему живут только в БД.
+const UI_KEY = 'labelEditorUi_v1';
+const PX_PER_MM_100 = 3.7795; // px на мм при 100% (96 dpi)
+const ZOOM_MIN = 0.2, ZOOM_MAX = 8; // в долях от 100%
+const ZOOM_STEPS = [0.25,0.33,0.5,0.67,0.75,0.9,1,1.25,1.5,1.75,2,2.5,3,4,5,6,8];
+
+function loadUi(){
+  try{
+    const v = JSON.parse(localStorage.getItem(UI_KEY));
+    return (v && typeof v === 'object') ? v : {};
+  }catch(e){ return {}; }
+}
+const ui = loadUi();
+function saveUi(){
+  try{ localStorage.setItem(UI_KEY, JSON.stringify(ui)); }catch(e){ /* хранилище недоступно — не критично */ }
+}
+
 /* ===================== ХРАНЕНИЕ ===================== */
 const STORAGE_KEY = 'labelEditorApp_v1';
-// Внутри iframe (админка) БД — единственный источник правды: localStorage
-// там не читается и не пишется, только держим состояние в памяти вкладки и
-// синхронизируем с родителем. Как отдельный HTML-файл (открыт напрямую, без
-// родителя) редактор по-прежнему работает офлайн через localStorage.
+// Внутри iframe (админка) БД — единственный источник правды для ШАБЛОНОВ:
+// localStorage там не читается и не пишется, только держим состояние в
+// памяти вкладки и синхронизируем с родителем. Как отдельный HTML-файл
+// (открыт напрямую, без родителя) редактор по-прежнему работает офлайн
+// через localStorage.
 const isEmbedded = window.parent !== window;
 
 function defaultSettings(){
@@ -410,7 +519,8 @@ function demoTemplate(){
   t.elements.push(Object.assign(createElement('product_name'), {x:2,y:2,w:54,h:10, fontSize:3.6, align:'left', bold:true}));
   t.elements.push(Object.assign(createElement('price'), {x:2,y:12,w:30,h:11, fontSize:7}));
   t.elements.push(Object.assign(createElement('old_price'), {x:33,y:14.5,w:22,h:6, fontSize:3.6}));
-  t.elements.push(Object.assign(createElement('barcode'), {x:2,y:24,w:54,h:13}));
+  t.elements.push(Object.assign(createElement('barcode'), {x:2,y:24,w:54,h:11}));
+  t.elements.push(Object.assign(createElement('article'), {x:2,y:36,w:30,h:3.5, fontSize:2.6}));
   t.elements.push(Object.assign(createElement('store_name'), {x:2,y:0.5,w:30,h:3.5, fontSize:2.6, props:{text:'Мой магазин', useGlobal:true}}));
   t.elements.push(Object.assign(createElement('date'), {x:44,y:0.5,w:12,h:3.5, fontSize:2.4, align:'right'}));
   return t;
@@ -418,9 +528,10 @@ function demoTemplate(){
 
 function demoProducts(){
   return [
-    {id:uid(), name:'Молоко «Домик в деревне» 1л', price:89.90, oldPrice:0, barcode:'4607034393342', article:'A-1001', unit:'шт', unitPrice:89.90, country:'Россия', qty:2},
-    {id:uid(), name:'Шоколад Alpen Gold 90г', price:99.00, oldPrice:129.00, barcode:'4607034397005', article:'A-1002', unit:'шт', unitPrice:99.00, country:'Россия', qty:2},
-    {id:uid(), name:'Кофе растворимый Nescafe 95г', price:349.00, oldPrice:399.00, barcode:'7613036920001', article:'A-1003', unit:'шт', unitPrice:349.00, country:'Швейцария', qty:1}
+    {id:uid(), name:'Молоко «Домик в деревне» 1л', price:89.90, oldPrice:0, barcode:'4607034393342', article:'A-1001', unit:'шт', unitPrice:89.90, country:'Россия', qty:2, weight:0},
+    {id:uid(), name:'Шоколад Alpen Gold 90г', price:99.00, oldPrice:129.00, barcode:'4607034397005', article:'A-1002', unit:'шт', unitPrice:99.00, country:'Россия', qty:2, weight:0},
+    {id:uid(), name:'Кофе растворимый Nescafe 95г', price:349.00, oldPrice:399.00, barcode:'7613036920001', article:'A-1003', unit:'шт', unitPrice:349.00, country:'Швейцария', qty:1, weight:0},
+    {id:uid(), name:'Сыр «Российский» (весовой)', price:612.50, oldPrice:0, barcode:'2100001003501', article:'W-2001', unit:'кг', unitPrice:1750, country:'Россия', qty:1, weight:0.35}
   ];
 }
 
@@ -428,23 +539,33 @@ let state = {
   templates: [],
   activeTemplateId: null,
   products: [],
+  previewProductId: ui.previewProductId || null,
   settings: defaultSettings(),
   selectedElementId: null,
-  zoom: 3.5, // px per mm on screen
+  zoom: (typeof ui.zoom === 'number' && isFinite(ui.zoom)) ? clamp(ui.zoom, ZOOM_MIN*PX_PER_MM_100, ZOOM_MAX*PX_PER_MM_100) : 3.5, // px на мм
   activeTab: 'editor'
 };
+// Если масштаб ещё ни разу не сохранялся — при первом показе вписываем этикетку в окно
+let needInitialFit = !(typeof ui.zoom === 'number' && isFinite(ui.zoom));
 
+// Сохранение: история (undo/redo) + запись в хранилище/родителю
 function save(){
+  histRecord();
+  persist();
+}
+function persist(){
   // Внутри iframe в localStorage больше ничего не пишем — БД (через
   // scheduleParentSync) единственное хранилище, иначе старый локальный кэш
   // при следующем открытии снова перетрёт то, что реально сохранено в базе.
   if(!isEmbedded){
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      templates: state.templates,
-      activeTemplateId: state.activeTemplateId,
-      products: state.products,
-      settings: state.settings
-    }));
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        templates: state.templates,
+        activeTemplateId: state.activeTemplateId,
+        products: state.products,
+        settings: state.settings
+      }));
+    }catch(e){ /* квота/доступ — не роняем редактор */ }
   }
   scheduleParentSync();
 }
@@ -460,15 +581,23 @@ function scheduleParentSync(){
     state.templates.forEach(normalizeTemplateKind);
     const priceTagTpl = state.templates.find(t=>t.kind==='price_tag' && t.role==='price_tag') || null;
     const barcodeTpl = state.templates.find(t=>t.kind==='barcode' && t.role==='barcode') || null;
+    const weightedTpl = state.templates.find(t=>t.kind==='weighted' && t.role==='weighted') || null;
     window.parent.postMessage({
       source: 'label-editor',
       priceTag: priceTagTpl ? JSON.parse(JSON.stringify(priceTagTpl)) : null,
       barcode: barcodeTpl ? JSON.parse(JSON.stringify(barcodeTpl)) : null,
+      weighted: weightedTpl ? JSON.parse(JSON.stringify(weightedTpl)) : null,
       // Полный список шаблонов — чтобы на странице печати можно было выбрать
       // ЛЮБОЙ из них вручную, а не только те, что помечены ролью.
       allTemplates: JSON.parse(JSON.stringify(state.templates))
     }, '*');
   }, 700);
+}
+
+function pickActiveTemplateId(preferred){
+  if(preferred && state.templates.some(t=>t.id===preferred)) return preferred;
+  if(ui.activeTemplateId && state.templates.some(t=>t.id===ui.activeTemplateId)) return ui.activeTemplateId;
+  return state.templates[0] ? state.templates[0].id : null;
 }
 
 function load(){
@@ -485,8 +614,8 @@ function load(){
   if(raw && raw.templates && raw.templates.length){
     state.templates = raw.templates;
     state.templates.forEach(normalizeTemplateKind);
-    state.activeTemplateId = raw.activeTemplateId || raw.templates[0].id;
-    state.products = raw.products || [];
+    state.activeTemplateId = pickActiveTemplateId(raw.activeTemplateId);
+    state.products = (raw.products && raw.products.length) ? raw.products : demoProducts();
     state.settings = Object.assign(defaultSettings(), raw.settings||{});
   } else {
     const t = demoTemplate();
@@ -499,10 +628,11 @@ function load(){
 function adoptTemplatesFromParent(list){
   state.templates = JSON.parse(JSON.stringify(list));
   state.templates.forEach(normalizeTemplateKind);
-  state.activeTemplateId = state.templates[0].id;
+  state.activeTemplateId = pickActiveTemplateId(null);
   state.selectedElementId = null;
-  save();
-  renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
+  histReset();
+  persist();
+  renderAll();
   toast('Шаблоны обновлены из базы: '+state.templates.length);
 }
 // В embedded-режиме БД — источник правды: принимаем ЛЮБОЙ push от родителя
@@ -514,22 +644,69 @@ window.addEventListener('message', (event)=>{
   adoptTemplatesFromParent(event.data.templates);
 });
 
+/* ===================== ИСТОРИЯ (отмена / возврат) ===================== */
+const hist = {stack:[], idx:-1, last:0, key:''};
+function histReset(){
+  hist.stack = [JSON.stringify(state.templates)];
+  hist.idx = 0; hist.last = 0; hist.key = '';
+  updateHistButtons();
+}
+function histRecord(){
+  const snap = JSON.stringify(state.templates);
+  if(snap === hist.stack[hist.idx]) return;
+  const now = Date.now();
+  const key = state.activeTemplateId+':'+state.selectedElementId;
+  // Серия быстрых правок одного элемента (набор числа в поле) — одна запись
+  if(hist.idx > 0 && now - hist.last < 700 && key === hist.key){
+    hist.stack[hist.idx] = snap;
+  } else {
+    hist.stack.length = hist.idx+1;
+    hist.stack.push(snap);
+    if(hist.stack.length > 80){ hist.stack.shift(); }
+    hist.idx = hist.stack.length-1;
+  }
+  hist.last = now; hist.key = key;
+  updateHistButtons();
+}
+function updateHistButtons(){
+  $('btnUndo').disabled = hist.idx <= 0;
+  $('btnRedo').disabled = hist.idx >= hist.stack.length-1;
+}
+function histGo(i){
+  if(i < 0 || i >= hist.stack.length) return;
+  hist.idx = i; hist.last = 0;
+  state.templates = JSON.parse(hist.stack[i]);
+  state.templates.forEach(normalizeTemplateKind);
+  activeTemplate();
+  persist();
+  renderAll();
+  updateHistButtons();
+}
+function undo(){ histGo(hist.idx-1); }
+function redo(){ histGo(hist.idx+1); }
+
 /* ===================== ОПРЕДЕЛЕНИЯ ЭЛЕМЕНТОВ ===================== */
 const ELEMENT_DEFS = {
-  product_name:  {label:'Название товара', icon:'📦'},
-  price:         {label:'Цена', icon:'💰'},
-  old_price:     {label:'Старая цена', icon:'🏷️'},
-  discount:      {label:'Скидка %', icon:'％'},
-  barcode:       {label:'Штрих-код', icon:'▮▯'},
-  store_name:    {label:'Название магазина', icon:'🏬'},
-  date:          {label:'Дата', icon:'📅'},
-  article:       {label:'Артикул', icon:'#'},
-  unit:          {label:'Ед. измерения', icon:'⚖️'},
-  country:       {label:'Страна', icon:'🌍'},
-  custom_text:   {label:'Свой текст', icon:'✎'},
-  line:          {label:'Линия', icon:'—'},
-  frame:         {label:'Рамка', icon:'▢'}
+  product_name:  {label:'Название товара', short:'Название', icon:'📦', group:'product'},
+  price:         {label:'Цена', short:'Цена', icon:'💰', group:'product'},
+  old_price:     {label:'Старая цена', short:'Старая цена', icon:'🏷️', group:'product'},
+  discount:      {label:'Скидка %', short:'Скидка %', icon:'％', group:'product'},
+  barcode:       {label:'Штрих-код', short:'Штрих-код', icon:'▮▯', group:'product'},
+  article:       {label:'Артикул', short:'Артикул', icon:'#', group:'product'},
+  unit:          {label:'Ед. измерения', short:'Ед. изм.', icon:'⚖️', group:'product'},
+  weight:        {label:'Вес', short:'Вес', icon:'🧮', group:'product'},
+  country:       {label:'Страна', short:'Страна', icon:'🌍', group:'product'},
+  store_name:    {label:'Название магазина', short:'Магазин', icon:'🏬', group:'other'},
+  date:          {label:'Дата', short:'Дата', icon:'📅', group:'other'},
+  custom_text:   {label:'Свой текст', short:'Свой текст', icon:'✎', group:'other'},
+  line:          {label:'Линия', short:'Линия', icon:'—', group:'other'},
+  frame:         {label:'Рамка', short:'Рамка', icon:'▢', group:'other'}
 };
+const ELEMENT_GROUPS = [
+  {key:'product', title:'Данные товара'},
+  {key:'other', title:'Оформление и текст'}
+];
+const TEXT_TYPES = ['product_name','price','old_price','discount','store_name','date','article','unit','weight','country','custom_text'];
 
 function createElement(type){
   const base = {
@@ -545,8 +722,9 @@ function createElement(type){
     case 'barcode': base.props = {format: state.settings.barcodeFormat, showDigits:true}; base.w=48; base.h=16; break;
     case 'store_name': base.props = {useGlobal:true, text:state.settings.storeName}; base.fontSize=3; base.w=30; base.h=4; break;
     case 'date': base.props = {mode:'auto', fixedDate:''}; base.fontSize=2.8; base.w=14; base.h=4; break;
-    case 'article': base.props = {prefix:'Арт: ', field:'article'}; base.fontSize=2.6; base.w=20; base.h=4; break;
+    case 'article': base.props = {prefix:'Арт: ', field:'article'}; base.fontSize=2.8; base.w=24; base.h=4; break;
     case 'unit': base.props = {prefix:'', field:'unit'}; base.fontSize=2.6; base.w=24; base.h=4; break;
+    case 'weight': base.props = {prefix:'Вес: '}; base.fontSize=2.8; base.w=22; base.h=4; break;
     case 'country': base.props = {prefix:'Страна: ', field:'country'}; base.fontSize=2.6; base.w=24; base.h=4; break;
     case 'custom_text': base.props = {text:'Текст'}; base.fontSize=3; base.w=24; base.h=6; break;
     case 'line': base.props = {orientation:'horizontal', thickness:0.4, style:'solid'}; base.w=30; base.h=2; base.color='#000000'; break;
@@ -556,22 +734,25 @@ function createElement(type){
 }
 
 /* ===================== ТИП ШАБЛОНА ===================== */
-// kind — жёсткий тип шаблона: 'price_tag' (ценник) или 'barcode' (этикетка
-// со штрихкодом). Печать (app/utils/labelTemplateKind.ts + usePrinter.ts)
-// не даёт напечатать шаблон не своего типа. role — только отметка
-// «основной шаблон своего типа»: всегда равна kind или 'none'.
+// kind — жёсткий тип шаблона: 'price_tag' (ценник), 'barcode' (этикетка
+// со штрихкодом) или 'weighted' (весовая). Печать (app/utils/labelTemplateKind.ts
+// + usePrinter.ts) не даёт напечатать шаблон не своего типа. role — только
+// отметка «основной шаблон своего типа»: всегда равна kind или 'none'.
 // Определение типа у старых шаблонов (без kind) совпадает с
 // getLabelTemplateKind в app/utils/labelTemplateKind.ts.
 function normalizeTemplateKind(t){
   if(!t) return t;
-  if(t.kind !== 'price_tag' && t.kind !== 'barcode'){
-    t.kind = (t.role === 'price_tag' || t.role === 'barcode') ? t.role
+  if(t.kind !== 'price_tag' && t.kind !== 'barcode' && t.kind !== 'weighted'){
+    t.kind = (t.role === 'price_tag' || t.role === 'barcode' || t.role === 'weighted') ? t.role
       : (/ценник/i.test(String(t.name||'')) ? 'price_tag' : 'barcode');
   }
   if(t.role !== t.kind) t.role = 'none';
+  if(!Array.isArray(t.elements)) t.elements = [];
   return t;
 }
-function kindTitle(kind){ return kind === 'price_tag' ? 'Ценник' : 'Этикетка'; }
+function kindTitle(kind){ return kind === 'price_tag' ? 'Ценник' : kind === 'weighted' ? 'Весовая' : 'Этикетка'; }
+function kindForWhat(kind){ return kind === 'price_tag' ? 'ценников' : kind === 'weighted' ? 'весовых этикеток' : 'этикеток'; }
+function kindAsWhat(kind){ return kind === 'price_tag' ? 'ценник' : kind === 'weighted' ? 'весовую этикетку' : 'этикетку'; }
 
 /* ===================== ДОСТУП К ДАННЫМ ===================== */
 function activeTemplate(){
@@ -590,7 +771,7 @@ function selectedElement(){
   if(!t) return null;
   return t.elements.find(e=>e.id===state.selectedElementId) || null;
 }
-const SAMPLE_PRODUCT = {name:'Пример товара', price:199.90, oldPrice:249.90, barcode:'4600000000015', article:'DEMO-1', unit:'шт', unitPrice:199.90, country:'Россия', qty:1};
+const SAMPLE_PRODUCT = {name:'Пример товара', price:199.90, oldPrice:249.90, barcode:'4600000000015', article:'DEMO-1', unit:'шт', unitPrice:199.90, country:'Россия', qty:1, weight:0};
 function previewProduct(){
   if(state.products.length){
     const found = state.products.find(p=>p.id===state.previewProductId);
@@ -644,8 +825,11 @@ function buildElementContentHTML(el, product){
       const now = new Date();
       return `${String(now.getDate()).padStart(2,'0')}.${String(now.getMonth()+1).padStart(2,'0')}.${now.getFullYear()}`;
     }
-    case 'article':
-      return escapeHtml((el.props.prefix||'') + (product.article||''));
+    case 'article': {
+      // Нет артикула — не печатаем и одинокий префикс «Арт: »
+      const a = String(product.article||'').trim();
+      return a ? escapeHtml((el.props.prefix||'') + a) : '';
+    }
     case 'unit': {
       const up = Number(product.unitPrice)||0;
       const u = product.unit || '';
@@ -653,6 +837,11 @@ function buildElementContentHTML(el, product){
     }
     case 'country':
       return escapeHtml((el.props.prefix||'') + (product.country||''));
+    case 'weight': {
+      const w = Number(product.weight)||0;
+      if(!w) return '';
+      return escapeHtml((el.props.prefix||'') + formatNumber(w) + ' ' + (product.unit || 'кг'));
+    }
     case 'custom_text':
       return escapeHtml(el.props.text||'');
     default:
@@ -660,7 +849,7 @@ function buildElementContentHTML(el, product){
   }
 }
 
-// unitSuffix: 'px' with scale = px-per-mm (для холста) либо 'mm' со scale=1 (для печати)
+// unitSuffix: 'px' с scale = px-на-мм (для холста) либо 'mm' со scale=1 (для печати)
 function renderLabelNode(template, product, scale, unitSuffix, opts){
   opts = opts || {};
   const wrap = document.createElement('div');
@@ -753,12 +942,12 @@ function renderLabelNode(template, product, scale, unitSuffix, opts){
 
     if(opts.interactive){
       if(el.id === state.selectedElementId) node.classList.add('selected');
-      node.addEventListener('mousedown', (ev)=> startDrag(ev, el));
+      node.addEventListener('pointerdown', (ev)=> startDrag(ev, el));
       if(el.id === state.selectedElementId){
         ['nw','ne','sw','se'].forEach(pos=>{
           const h = document.createElement('div');
           h.className = 'handle h-'+pos;
-          h.addEventListener('mousedown', (ev)=>{ ev.stopPropagation(); startResize(ev, el, pos); });
+          h.addEventListener('pointerdown', (ev)=>{ ev.stopPropagation(); startResize(ev, el, pos); });
           node.appendChild(h);
         });
       }
@@ -770,20 +959,31 @@ function renderLabelNode(template, product, scale, unitSuffix, opts){
 }
 
 /* ===================== ХОЛСТ: РЕНДЕР + ВЗАИМОДЕЙСТВИЕ ===================== */
-const canvasEl = document.getElementById('canvas');
+const canvasEl = $('canvas');
+const scrollEl = $('canvas-scroll');
 
 function renderCanvasOnly(){
   const t = activeTemplate();
-  if(!t){ canvasEl.innerHTML=''; return; }
-  document.getElementById('tpl-name-display').textContent = t.name+' · '+t.width+'×'+t.height+' мм';
+  if(!t){ canvasEl.innerHTML=''; canvasEl.style.width='0'; canvasEl.style.height='0'; $('tpl-name-display').textContent=''; return; }
+  normalizeTemplateKind(t);
+  $('tpl-name-display').textContent = t.name+' · '+kindTitle(t.kind)+' · '+t.width+'×'+t.height+' мм';
+  $('statusSize').textContent = 'Этикетка '+t.width+'×'+t.height+' мм · элементов: '+t.elements.length;
   canvasEl.innerHTML = '';
   const node = renderLabelNode(t, previewProduct(), state.zoom, 'px', {interactive:true});
   canvasEl.style.width = node.style.width;
   canvasEl.style.height = node.style.height;
-  canvasEl.classList.toggle('show-grid', document.getElementById('chkGrid').checked);
+  canvasEl.classList.toggle('show-grid', $('chkGrid').checked);
   const gridPx = state.settings.gridSize*state.zoom;
   canvasEl.style.backgroundSize = gridPx+'px '+gridPx+'px';
   while(node.firstChild) canvasEl.appendChild(node.firstChild);
+  updateStatusSel();
+}
+
+function updateStatusSel(){
+  const el = selectedElement();
+  $('statusSel').textContent = el
+    ? ELEMENT_DEFS[el.type].label+': x '+round2(el.x)+', y '+round2(el.y)+', '+round2(el.w)+'×'+round2(el.h)+' мм'
+    : 'Ничего не выбрано';
 }
 
 function renderCanvas(){
@@ -792,19 +992,72 @@ function renderCanvas(){
   renderProps();
 }
 
+function renderAll(){
+  renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
+  if(needInitialFit && activeTemplate()){ needInitialFit = false; fitZoom(); }
+}
+
 function renderLayerList(){
   const t = activeTemplate();
-  const list = document.getElementById('layerList');
+  const list = $('layerList');
   list.innerHTML = '';
   if(!t || !t.elements.length){ list.innerHTML = '<div class="empty-hint" style="padding:10px 0;">Нет элементов</div>'; return; }
   t.elements.slice().reverse().forEach(el=>{
-    const def = ELEMENT_DEFS[el.type];
+    const def = ELEMENT_DEFS[el.type] || {icon:'?', label:el.type};
     const row = document.createElement('div');
     row.className = 'layer-item'+(el.id===state.selectedElementId?' active':'');
-    row.innerHTML = `<span>${def.icon}</span><span class="lbl">${def.label}</span>`;
-    row.addEventListener('click', ()=>{ state.selectedElementId = el.id; renderCanvas(); });
+    row.innerHTML = `<span>${def.icon}</span><span class="lbl">${escapeHtml(def.label)}</span>
+      <span class="mv"><button data-mv="up" title="Выше (на передний план)">▲</button><button data-mv="down" title="Ниже (на задний план)">▼</button></span>`;
+    row.addEventListener('click', (ev)=>{
+      const mv = ev.target.closest('[data-mv]');
+      if(mv){ ev.stopPropagation(); moveLayer(el, mv.dataset.mv === 'up' ? 1 : -1); return; }
+      state.selectedElementId = el.id; renderCanvas();
+    });
     list.appendChild(row);
   });
+}
+
+function moveLayer(el, dir){
+  const t = activeTemplate();
+  const idx = t.elements.findIndex(e=>e.id===el.id);
+  const to = idx + dir;
+  if(idx < 0 || to < 0 || to >= t.elements.length) return;
+  t.elements.splice(idx,1);
+  t.elements.splice(to,0,el);
+  save(); renderCanvas();
+}
+
+/* --- масштаб --- */
+function zoomPct(){ return state.zoom / PX_PER_MM_100; }
+function updateZoomLabel(){
+  $('zoomLabel').textContent = Math.round(zoomPct()*100)+'%';
+}
+function setZoom(z, opts){
+  opts = opts || {};
+  const min = ZOOM_MIN*PX_PER_MM_100, max = ZOOM_MAX*PX_PER_MM_100;
+  state.zoom = clamp(z, min, max);
+  ui.zoom = state.zoom;       // масштаб запоминается между открытиями
+  saveUi();
+  updateZoomLabel();
+  renderCanvas();
+  if(opts.center) centerCanvas();
+}
+function stepZoom(dir){
+  const cur = zoomPct();
+  let next;
+  if(dir > 0) next = ZOOM_STEPS.find(s=>s > cur + 0.005) || ZOOM_MAX;
+  else next = [...ZOOM_STEPS].reverse().find(s=>s < cur - 0.005) || ZOOM_MIN;
+  setZoom(next*PX_PER_MM_100);
+}
+function fitZoom(){
+  const t = activeTemplate(); if(!t) return;
+  const availW = scrollEl.clientWidth - 90, availH = scrollEl.clientHeight - 90;
+  if(availW <= 50 || availH <= 50) return; // фрейм ещё не раскладан (скрытая вкладка)
+  setZoom(Math.min(availW/t.width, availH/t.height), {center:true});
+}
+function centerCanvas(){
+  scrollEl.scrollLeft = (scrollEl.scrollWidth - scrollEl.clientWidth)/2;
+  scrollEl.scrollTop = (scrollEl.scrollHeight - scrollEl.clientHeight)/2;
 }
 
 /* --- drag --- */
@@ -815,37 +1068,45 @@ function pxPerMm(){
   return rect.width / t.width;
 }
 function startDrag(ev, el){
+  if(ev.button !== undefined && ev.button !== 0) return;
   ev.preventDefault();
-  state.selectedElementId = el.id;
-  renderCanvas();
+  if(state.selectedElementId !== el.id){
+    state.selectedElementId = el.id;
+    renderCanvas();
+  }
   const ppm = pxPerMm();
-  dragCtx = {mode:'move', el, startMouseX:ev.clientX, startMouseY:ev.clientY, startX:el.x, startY:el.y, ppm};
-  document.addEventListener('mousemove', onDragMove);
-  document.addEventListener('mouseup', onDragEnd);
+  dragCtx = {mode:'move', el, startMouseX:ev.clientX, startMouseY:ev.clientY, startX:el.x, startY:el.y, ppm, moved:false};
+  document.addEventListener('pointermove', onDragMove);
+  document.addEventListener('pointerup', onDragEnd);
+  document.addEventListener('pointercancel', onDragEnd);
 }
 function startResize(ev, el, handle){
+  if(ev.button !== undefined && ev.button !== 0) return;
   ev.preventDefault();
   state.selectedElementId = el.id;
   const ppm = pxPerMm();
   dragCtx = {mode:'resize', el, handle, startMouseX:ev.clientX, startMouseY:ev.clientY,
-    startX:el.x, startY:el.y, startW:el.w, startH:el.h, ppm};
-  document.addEventListener('mousemove', onDragMove);
-  document.addEventListener('mouseup', onDragEnd);
+    startX:el.x, startY:el.y, startW:el.w, startH:el.h, ppm, moved:false};
+  document.addEventListener('pointermove', onDragMove);
+  document.addEventListener('pointerup', onDragEnd);
+  document.addEventListener('pointercancel', onDragEnd);
 }
 function snapVal(v){
-  if(!document.getElementById('chkSnap').checked) return v;
+  if(!$('chkSnap').checked) return round2(v);
   const g = state.settings.gridSize || 1;
-  return Math.round(v/g)*g;
+  return round2(Math.round(v/g)*g);
 }
 function onDragMove(ev){
   if(!dragCtx) return;
   const t = activeTemplate();
   const dxMm = (ev.clientX - dragCtx.startMouseX)/dragCtx.ppm;
   const dyMm = (ev.clientY - dragCtx.startMouseY)/dragCtx.ppm;
+  if(!dragCtx.moved && Math.abs(ev.clientX-dragCtx.startMouseX) + Math.abs(ev.clientY-dragCtx.startMouseY) < 2) return;
+  dragCtx.moved = true;
   const el = dragCtx.el;
   if(dragCtx.mode === 'move'){
-    el.x = clamp(snapVal(dragCtx.startX + dxMm), 0, t.width - el.w);
-    el.y = clamp(snapVal(dragCtx.startY + dyMm), 0, t.height - el.h);
+    el.x = clamp(snapVal(dragCtx.startX + dxMm), 0, Math.max(0, t.width - el.w));
+    el.y = clamp(snapVal(dragCtx.startY + dyMm), 0, Math.max(0, t.height - el.h));
   } else {
     const h = dragCtx.handle;
     let x=dragCtx.startX, y=dragCtx.startY, w=dragCtx.startW, hh=dragCtx.startH;
@@ -861,9 +1122,10 @@ function onDragMove(ev){
       hh = dragCtx.startH + (dragCtx.startY - ny);
       y = ny;
     }
-    el.x=x; el.y=y; el.w=w; el.h=hh;
+    el.x=round2(x); el.y=round2(y); el.w=round2(w); el.h=round2(hh);
   }
   renderCanvasFast();
+  updateStatusSel();
 }
 function renderCanvasFast(){
   // лёгкий ререндер во время drag: без полной перестройки списков
@@ -874,32 +1136,65 @@ function renderCanvasFast(){
 }
 function onDragEnd(){
   if(!dragCtx) return;
+  const moved = dragCtx.moved;
   dragCtx = null;
-  document.removeEventListener('mousemove', onDragMove);
-  document.removeEventListener('mouseup', onDragEnd);
-  save();
+  document.removeEventListener('pointermove', onDragMove);
+  document.removeEventListener('pointerup', onDragEnd);
+  document.removeEventListener('pointercancel', onDragEnd);
+  if(moved){ save(); }
   renderCanvas();
 }
 
-canvasEl.addEventListener('mousedown', (ev)=>{
-  if(ev.target === canvasEl){ state.selectedElementId = null; renderCanvas(); }
+canvasEl.addEventListener('pointerdown', (ev)=>{
+  if(ev.target === canvasEl && state.selectedElementId){ state.selectedElementId = null; renderCanvas(); }
 });
+// клик по серому полю вокруг этикетки тоже снимает выделение
+scrollEl.addEventListener('pointerdown', (ev)=>{
+  if((ev.target === scrollEl || ev.target === $('canvas-wrap')) && state.selectedElementId){
+    state.selectedElementId = null; renderCanvas();
+  }
+});
+// Ctrl + колесо — масштаб
+scrollEl.addEventListener('wheel', (ev)=>{
+  if(!(ev.ctrlKey || ev.metaKey)) return;
+  ev.preventDefault();
+  setZoom(state.zoom * (ev.deltaY < 0 ? 1.1 : 1/1.1));
+}, {passive:false});
+
+/* --- клавиатура --- */
 document.addEventListener('keydown', (ev)=>{
-  if(state.activeTab !== 'editor') return;
+  if(modalOpen()) return;
   const tag = (document.activeElement && document.activeElement.tagName) || '';
-  if(['INPUT','TEXTAREA','SELECT'].includes(tag)) return;
+  const typing = ['INPUT','TEXTAREA','SELECT'].includes(tag) && !(document.activeElement.type === 'checkbox' || document.activeElement.type === 'color');
+  const mod = ev.ctrlKey || ev.metaKey;
+  const key = ev.key.toLowerCase();
+
+  if(mod && !typing){
+    if(key === 'z' || key === 'я'){ ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+    if(key === 'y' || key === 'н'){ ev.preventDefault(); redo(); return; }
+    if(key === 'd' || key === 'в'){ ev.preventDefault(); duplicateElement(selectedElement()); return; }
+    if(key === '0'){ ev.preventDefault(); setZoom(PX_PER_MM_100, {center:true}); return; }
+    if(key === '=' || key === '+'){ ev.preventDefault(); stepZoom(1); return; }
+    if(key === '-'){ ev.preventDefault(); stepZoom(-1); return; }
+  }
+  if(typing) return;
   const el = selectedElement();
   if(!el) return;
+  if(ev.key === 'Escape'){ state.selectedElementId = null; renderCanvas(); return; }
   if(ev.key === 'Delete' || ev.key === 'Backspace'){
     ev.preventDefault();
     removeElement(el.id);
+    return;
   }
-  const step = state.settings.gridSize || 1;
+  const step = (state.settings.gridSize || 1) * (ev.shiftKey ? 5 : 1);
   const t = activeTemplate();
-  if(ev.key === 'ArrowLeft'){ el.x = clamp(el.x-step,0,t.width-el.w); save(); renderCanvas(); }
-  if(ev.key === 'ArrowRight'){ el.x = clamp(el.x+step,0,t.width-el.w); save(); renderCanvas(); }
-  if(ev.key === 'ArrowUp'){ el.y = clamp(el.y-step,0,t.height-el.h); save(); renderCanvas(); }
-  if(ev.key === 'ArrowDown'){ el.y = clamp(el.y+step,0,t.height-el.h); save(); renderCanvas(); }
+  let handled = true;
+  if(ev.key === 'ArrowLeft') el.x = round2(clamp(el.x-step,0,Math.max(0,t.width-el.w)));
+  else if(ev.key === 'ArrowRight') el.x = round2(clamp(el.x+step,0,Math.max(0,t.width-el.w)));
+  else if(ev.key === 'ArrowUp') el.y = round2(clamp(el.y-step,0,Math.max(0,t.height-el.h)));
+  else if(ev.key === 'ArrowDown') el.y = round2(clamp(el.y+step,0,Math.max(0,t.height-el.h)));
+  else handled = false;
+  if(handled){ ev.preventDefault(); save(); renderCanvas(); }
 });
 
 function removeElement(id){
@@ -908,141 +1203,161 @@ function removeElement(id){
   if(state.selectedElementId===id) state.selectedElementId=null;
   save(); renderCanvas();
 }
+function duplicateElement(el){
+  if(!el) return;
+  const t = activeTemplate();
+  const copy = JSON.parse(JSON.stringify(el));
+  copy.id = uid();
+  copy.x = round2(clamp(copy.x+3,0,Math.max(0,t.width-copy.w)));
+  copy.y = round2(clamp(copy.y+3,0,Math.max(0,t.height-copy.h)));
+  t.elements.push(copy); state.selectedElementId = copy.id; save(); renderCanvas();
+}
 
 /* ===================== СВОЙСТВА ЭЛЕМЕНТА ===================== */
+function fieldHtml(label, inner){ return `<label class="field"><span>${label}</span>${inner}</label>`; }
+function numHtml(label, path, val, step, min){
+  return fieldHtml(label, `<input type="number" step="${step||0.5}" ${min!=null?`min="${min}"`:''} data-bind="${path}" value="${round2(Number(val)||0)}">`);
+}
+function selHtml(label, path, cur, options){
+  return fieldHtml(label, `<select data-bind="${path}">${options.map(([v,t])=>`<option value="${escapeHtml(v)}" ${String(cur)===String(v)?'selected':''}>${escapeHtml(t)}</option>`).join('')}</select>`);
+}
+function colorHtml(label, path, cur){
+  const v = /^#[0-9a-f]{6}$/i.test(cur||'') ? cur : '#000000';
+  return fieldHtml(label, `<input type="color" data-bind="${path}" value="${v}">`);
+}
+function segHtml(path, cur, options){
+  return `<div class="seg">${options.map(([v,t,title])=>`<button type="button" class="${String(cur)===String(v)?'on':''}" data-set="${path}" data-val="${v}" ${title?`title="${title}"`:''}>${t}</button>`).join('')}</div>`;
+}
+
 function renderProps(){
-  const panel = document.getElementById('propsPanel');
+  const panel = $('propsPanel');
   const el = selectedElement();
-  if(!el){ panel.innerHTML = '<div class="empty-hint">Выберите элемент на холсте или добавьте новый слева</div>'; return; }
-  const def = ELEMENT_DEFS[el.type];
-  let html = `<div style="font-weight:700;margin-bottom:10px;">${def.icon} ${def.label}</div>`;
-
-  html += `<div class="row">
-    <label class="field"><span>X, мм</span><input type="number" step="0.5" data-bind="x" value="${el.x}"></label>
-    <label class="field"><span>Y, мм</span><input type="number" step="0.5" data-bind="y" value="${el.y}"></label>
-  </div>
-  <div class="row">
-    <label class="field"><span>Ширина, мм</span><input type="number" step="0.5" data-bind="w" value="${el.w}"></label>
-    <label class="field"><span>Высота, мм</span><input type="number" step="0.5" data-bind="h" value="${el.h}"></label>
-  </div>`;
-
-  html += `<label class="field"><span>Поворот</span>
-    <div class="row">${[0,90,180,270].map(r=>`<button data-rot="${r}" style="${r===el.rot?'background:var(--accent);color:#fff;border-color:var(--accent);':''}">${r}°</button>`).join('')}</div>
-  </label>`;
-
-  const textTypes = ['product_name','price','old_price','discount','store_name','date','article','unit','country','custom_text'];
-  if(textTypes.includes(el.type)){
-    html += `<hr class="sep">
-    <div class="row">
-      <label class="field"><span>Размер шрифта, мм</span><input type="number" step="0.1" data-bind="fontSize" value="${el.fontSize}"></label>
-      <label class="field"><span>Цвет</span><input type="text" data-bind="color" value="${el.color}" style="padding:2px;height:30px;" ></label>
-    </div>
-    <label class="checkbox-row"><input type="checkbox" data-bind="bold" ${el.bold?'checked':''}> Жирный</label>
-    <label class="field"><span>Выравнивание</span>
-      <select data-bind="align">
-        <option value="left" ${el.align==='left'?'selected':''}>По левому краю</option>
-        <option value="center" ${el.align==='center'?'selected':''}>По центру</option>
-        <option value="right" ${el.align==='right'?'selected':''}>По правому краю</option>
-      </select>
-    </label>`;
+  if(!el){
+    panel.innerHTML = `<div class="empty-hint">Выберите элемент на холсте или добавьте новый слева</div>
+      <div class="shortcuts">
+        <div><span class="kbd">Ctrl</span>+<span class="kbd">Z</span> / <span class="kbd">Y</span> — отменить / вернуть</div>
+        <div><span class="kbd">←↑↓→</span> — сдвиг (<span class="kbd">Shift</span> — крупнее)</div>
+        <div><span class="kbd">Ctrl</span>+<span class="kbd">D</span> — копия элемента</div>
+        <div><span class="kbd">Del</span> — удалить, <span class="kbd">Esc</span> — снять выделение</div>
+        <div><span class="kbd">Ctrl</span> + колесо — масштаб</div>
+      </div>`;
+    return;
   }
+  const t = activeTemplate();
+  const def = ELEMENT_DEFS[el.type] || {icon:'?', label:el.type};
+  let html = `<div class="props-head"><span class="ic">${def.icon}</span><span>${escapeHtml(def.label)}</span></div>`;
 
+  /* --- содержимое --- */
+  if(el.type==='article'){
+    html += `<div class="props-title">Содержимое</div>
+    ${fieldHtml('Префикс (перед артикулом)', `<input type="text" data-bind="props.prefix" value="${escapeHtml(el.props.prefix)}" placeholder="Например: Арт: ">`)}
+    <p class="hint">Артикул берётся из товара (поле «Артикул/SKU»). Если у товара его нет — элемент остаётся пустым, префикс не печатается.<br>
+    Сейчас в предпросмотре: <b>${escapeHtml(previewProduct().article||'— нет —')}</b></p>`;
+  }
+  if(el.type==='weight'){
+    html += `<div class="props-title">Содержимое</div>
+    ${fieldHtml('Префикс', `<input type="text" data-bind="props.prefix" value="${escapeHtml(el.props.prefix)}">`)}
+    <p class="hint">Показывается только для весовых товаров (где известен вес упаковки).</p>`;
+  }
+  if(el.type==='unit' || el.type==='country'){
+    html += `<div class="props-title">Содержимое</div>
+    ${fieldHtml('Префикс текста', `<input type="text" data-bind="props.prefix" value="${escapeHtml(el.props.prefix)}">`)}`;
+  }
+  if(el.type==='custom_text'){
+    html += `<div class="props-title">Содержимое</div>
+    ${fieldHtml('Текст', `<textarea data-bind="props.text">${escapeHtml(el.props.text)}</textarea>`)}`;
+  }
+  if(el.type==='store_name'){
+    html += `<div class="props-title">Содержимое</div>
+    <label class="checkbox-row"><input type="checkbox" data-bind="props.useGlobal" ${el.props.useGlobal?'checked':''}> Использовать название из настроек</label>
+    ${fieldHtml('Свой текст', `<input type="text" data-bind="props.text" value="${escapeHtml(el.props.text)}" ${el.props.useGlobal?'disabled':''}>`)}`;
+  }
+  if(el.type==='date'){
+    html += `<div class="props-title">Содержимое</div>
+    ${selHtml('Режим','props.mode',el.props.mode,[['auto','Дата печати (сегодня)'],['fixed','Своя дата']])}
+    ${fieldHtml('Своя дата', `<input type="date" data-bind="props.fixedDate" value="${el.props.fixedDate||''}" ${el.props.mode==='fixed'?'':'disabled'}>`)}`;
+  }
   if(el.type==='price' || el.type==='old_price'){
-    html += `<label class="field"><span>Валюта</span>
-      <select data-bind="props.currency">
-        <option value="" ${!el.props.currency?'selected':''}>Без валюты</option>
-        ${['₽','₴','₸','сом','€','$'].map(c=>`<option value="${c}" ${el.props.currency===c?'selected':''}>${c}</option>`).join('')}
-      </select>
-    </label>`;
+    html += `<div class="props-title">Содержимое</div>
+    ${selHtml('Валюта','props.currency',el.props.currency||'',[['','Без валюты'],...['₽','₴','₸','сом','€','$'].map(c=>[c,c])])}`;
   }
   if(el.type==='price'){
     html += `<label class="checkbox-row"><input type="checkbox" data-bind="props.showKopecks" ${el.props.showKopecks?'checked':''}> Копейки мелким шрифтом</label>`;
   }
   if(el.type==='discount'){
-    html += `<label class="field"><span>Формат (плейсхолдер {d})</span><input type="text" data-bind="props.format" value="${escapeHtml(el.props.format)}"></label>`;
+    html += `<div class="props-title">Содержимое</div>
+    ${fieldHtml('Формат (плейсхолдер {d})', `<input type="text" data-bind="props.format" value="${escapeHtml(el.props.format)}">`)}`;
   }
   if(el.type==='barcode'){
-    html += `<hr class="sep">
-    <label class="field"><span>Тип штрих-кода</span>
-      <select data-bind="props.format">
-        <option value="EAN13" ${el.props.format==='EAN13'?'selected':''}>EAN-13</option>
-        <option value="EAN8" ${el.props.format==='EAN8'?'selected':''}>EAN-8</option>
-        <option value="CODE128" ${el.props.format==='CODE128'?'selected':''}>Code-128</option>
-      </select>
-    </label>
+    const bc = previewProduct().barcode;
+    let warn = '';
+    if(el.props.format==='EAN13' && bc){
+      const v = validateEAN13(bc);
+      if(!v.valid) warn = `<p class="hint warn">⚠ В предпросмотре: ${escapeHtml(v.reason)}</p>`;
+    }
+    html += `<div class="props-title">Содержимое</div>
+    ${selHtml('Тип штрих-кода','props.format',el.props.format,[['EAN13','EAN-13'],['EAN8','EAN-8'],['CODE128','Code-128']])}
     <label class="checkbox-row"><input type="checkbox" data-bind="props.showDigits" ${el.props.showDigits?'checked':''}> Показывать цифры под штрихами</label>
-    <div id="eanHint" style="font-size:11px;color:var(--muted);">Код берётся из данных товара (колонка «Штрихкод»).</div>`;
-  }
-  if(el.type==='store_name'){
-    html += `<label class="checkbox-row"><input type="checkbox" data-bind="props.useGlobal" ${el.props.useGlobal?'checked':''}> Использовать название из настроек</label>
-    <label class="field"><span>Свой текст</span><input type="text" data-bind="props.text" value="${escapeHtml(el.props.text)}" ${el.props.useGlobal?'disabled':''}></label>`;
-  }
-  if(el.type==='date'){
-    html += `<label class="field"><span>Режим</span>
-      <select data-bind="props.mode">
-        <option value="auto" ${el.props.mode==='auto'?'selected':''}>Дата печати (сегодня)</option>
-        <option value="fixed" ${el.props.mode==='fixed'?'selected':''}>Своя дата</option>
-      </select>
-    </label>
-    <label class="field"><span>Своя дата</span><input type="date" data-bind="props.fixedDate" value="${el.props.fixedDate||''}" ${el.props.mode==='fixed'?'':'disabled'}></label>`;
-  }
-  if(['article','unit','country'].includes(el.type)){
-    html += `<label class="field"><span>Префикс текста</span><input type="text" data-bind="props.prefix" value="${escapeHtml(el.props.prefix)}"></label>`;
-  }
-  if(el.type==='custom_text'){
-    html += `<label class="field"><span>Текст</span><textarea data-bind="props.text">${escapeHtml(el.props.text)}</textarea></label>`;
+    <p class="hint">Код берётся из данных товара (колонка «Штрихкод»).</p>${warn}`;
   }
   if(el.type==='line'){
-    html += `<hr class="sep">
-    <label class="field"><span>Ориентация</span>
-      <select data-bind="props.orientation">
-        <option value="horizontal" ${el.props.orientation==='horizontal'?'selected':''}>Горизонтальная</option>
-        <option value="vertical" ${el.props.orientation==='vertical'?'selected':''}>Вертикальная</option>
-      </select>
-    </label>
-    <label class="field"><span>Толщина, мм</span><input type="number" step="0.1" data-bind="props.thickness" value="${el.props.thickness}"></label>
-    <label class="field"><span>Стиль</span>
-      <select data-bind="props.style">
-        <option value="solid" ${el.props.style==='solid'?'selected':''}>Сплошная</option>
-        <option value="dashed" ${el.props.style==='dashed'?'selected':''}>Пунктир</option>
-        <option value="dotted" ${el.props.style==='dotted'?'selected':''}>Точки</option>
-      </select>
-    </label>
-    <label class="field"><span>Цвет</span><input type="text" data-bind="color" value="${el.color}"></label>`;
+    html += `<div class="props-title">Линия</div>
+    ${selHtml('Ориентация','props.orientation',el.props.orientation,[['horizontal','Горизонтальная'],['vertical','Вертикальная']])}
+    <div class="row">${numHtml('Толщина, мм','props.thickness',el.props.thickness,0.1,0.1)}
+    ${selHtml('Стиль','props.style',el.props.style,[['solid','Сплошная'],['dashed','Пунктир'],['dotted','Точки']])}</div>
+    ${colorHtml('Цвет','color',el.color)}`;
   }
   if(el.type==='frame'){
-    html += `<hr class="sep">
-    <label class="field"><span>Толщина рамки, мм</span><input type="number" step="0.1" data-bind="props.thickness" value="${el.props.thickness}"></label>
-    <label class="field"><span>Радиус скругления, мм</span><input type="number" step="0.5" data-bind="props.radius" value="${el.props.radius}"></label>
-    <label class="field"><span>Стиль</span>
-      <select data-bind="props.style">
-        <option value="solid" ${el.props.style==='solid'?'selected':''}>Сплошная</option>
-        <option value="dashed" ${el.props.style==='dashed'?'selected':''}>Пунктир</option>
-        <option value="dotted" ${el.props.style==='dotted'?'selected':''}>Точки</option>
-      </select>
-    </label>
-    <label class="field"><span>Цвет</span><input type="text" data-bind="color" value="${el.color}"></label>`;
+    html += `<div class="props-title">Рамка</div>
+    <div class="row">${numHtml('Толщина, мм','props.thickness',el.props.thickness,0.1,0.1)}
+    ${numHtml('Скругление, мм','props.radius',el.props.radius,0.5,0)}</div>
+    ${selHtml('Стиль','props.style',el.props.style,[['solid','Сплошная'],['dashed','Пунктир'],['dotted','Точки']])}
+    ${colorHtml('Цвет','color',el.color)}`;
   }
 
-  html += `<hr class="sep">
+  /* --- шрифт --- */
+  if(TEXT_TYPES.includes(el.type)){
+    html += `<div class="props-title">Текст</div>
+    <div class="row">${numHtml('Размер шрифта, мм','fontSize',el.fontSize,0.1,0.5)}${colorHtml('Цвет','color',el.color)}</div>
+    <div class="row" style="margin-bottom:8px;">
+      ${segHtml('align',el.align,[['left','⯇','По левому краю'],['center','≡','По центру'],['right','⯈','По правому краю']])}
+      ${segHtml('bold',el.bold?'1':'0',[['0','Обычный'],['1','<b>Жирный</b>']])}
+    </div>`;
+  }
+
+  /* --- положение --- */
+  html += `<div class="props-title">Положение и размер</div>
+  <div class="row">${numHtml('X, мм','x',el.x,0.5)}${numHtml('Y, мм','y',el.y,0.5)}</div>
+  <div class="row">${numHtml('Ширина, мм','w',el.w,0.5,1)}${numHtml('Высота, мм','h',el.h,0.5,1)}</div>
+  <div class="row" style="margin-bottom:8px;">
+    <button type="button" data-act="centerH" title="Выровнять по центру этикетки по горизонтали">↔ По центру</button>
+    <button type="button" data-act="centerV" title="Выровнять по центру этикетки по вертикали">↕ По центру</button>
+    <button type="button" data-act="fullW" title="Растянуть на всю ширину этикетки">⇔ Ширина</button>
+  </div>
+  <label class="field"><span>Поворот</span>${segHtml('rot',el.rot||0,[[0,'0°'],[90,'90°'],[180,'180°'],[270,'270°']])}</label>`;
+
+  html += `<div class="props-title">Действия</div>
   <div class="row">
-    <button id="btnDupEl">⧉ Копия</button>
-    <button id="btnFront">Вперёд</button>
-    <button id="btnBack">Назад</button>
+    <button type="button" data-act="dup" title="Ctrl+D">⧉ Копия</button>
+    <button type="button" data-act="front">Вперёд</button>
+    <button type="button" data-act="back">Назад</button>
   </div>
   <div class="row" style="margin-top:6px;">
-    <button id="btnDelEl" class="danger">🗑 Удалить элемент</button>
+    <button type="button" data-act="del" class="danger" title="Delete">🗑 Удалить элемент</button>
   </div>`;
 
   panel.innerHTML = html;
 
   panel.querySelectorAll('[data-bind]').forEach(inputEl=>{
-    const evName = (inputEl.type==='checkbox') ? 'change' : (inputEl.tagName==='SELECT' ? 'change' : 'input');
+    const evName = (inputEl.type==='checkbox' || inputEl.tagName==='SELECT') ? 'change' : 'input';
     inputEl.addEventListener(evName, ()=>{
       const path = inputEl.dataset.bind;
       let val;
       if(inputEl.type === 'checkbox') val = inputEl.checked;
-      else if(inputEl.type === 'number') val = parseFloat(inputEl.value)||0;
+      else if(inputEl.type === 'number'){
+        val = parseFloat(inputEl.value);
+        if(!isFinite(val)) return; // пустое поле во время набора не затираем нулём
+      }
       else val = inputEl.value;
       setNested(el, path, val);
       save();
@@ -1054,41 +1369,41 @@ function renderProps(){
       // (например чекбокс "из настроек" блокирует соседнее текстовое поле).
       if(evName === 'input'){
         renderCanvasOnly();
+        renderLayerList();
       } else {
         renderCanvas();
       }
     });
   });
-  panel.querySelectorAll('[data-rot]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ el.rot = parseInt(btn.dataset.rot,10); save(); renderCanvas(); });
+  panel.querySelectorAll('[data-set]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const path = btn.dataset.set;
+      let v = btn.dataset.val;
+      if(path === 'rot') v = parseInt(v,10);
+      else if(path === 'bold') v = v === '1';
+      setNested(el, path, v);
+      save(); renderCanvas();
+    });
   });
-  const dupBtn = panel.querySelector('#btnDupEl');
-  if(dupBtn) dupBtn.addEventListener('click', ()=>{
-    const t = activeTemplate();
-    const copy = JSON.parse(JSON.stringify(el));
-    copy.id = uid(); copy.x = clamp(copy.x+3,0,t.width-copy.w); copy.y = clamp(copy.y+3,0,t.height-copy.h);
-    t.elements.push(copy); state.selectedElementId = copy.id; save(); renderCanvas();
+  panel.querySelectorAll('[data-act]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      switch(btn.dataset.act){
+        case 'centerH': el.x = round2(Math.max(0,(t.width - el.w)/2)); save(); renderCanvas(); break;
+        case 'centerV': el.y = round2(Math.max(0,(t.height - el.h)/2)); save(); renderCanvas(); break;
+        case 'fullW': el.x = 0; el.w = t.width; save(); renderCanvas(); break;
+        case 'dup': duplicateElement(el); break;
+        case 'front': moveLayer(el, t.elements.length); break;
+        case 'back': moveLayer(el, -t.elements.length); break;
+        case 'del': removeElement(el.id); break;
+      }
+    });
   });
-  const frontBtn = panel.querySelector('#btnFront');
-  if(frontBtn) frontBtn.addEventListener('click', ()=>{
-    const t = activeTemplate();
-    const idx = t.elements.findIndex(e=>e.id===el.id);
-    if(idx>-1 && idx<t.elements.length-1){ t.elements.splice(idx,1); t.elements.push(el); save(); renderCanvas(); }
-  });
-  const backBtn = panel.querySelector('#btnBack');
-  if(backBtn) backBtn.addEventListener('click', ()=>{
-    const t = activeTemplate();
-    const idx = t.elements.findIndex(e=>e.id===el.id);
-    if(idx>0){ t.elements.splice(idx,1); t.elements.unshift(el); save(); renderCanvas(); }
-  });
-  const delBtn = panel.querySelector('#btnDelEl');
-  if(delBtn) delBtn.addEventListener('click', ()=> removeElement(el.id));
 }
 
 /* ===================== ШАБЛОНЫ: СПИСОК И ДЕЙСТВИЯ ===================== */
 function renderTplList(){
   activeTemplate(); // на случай протухшего activeTemplateId — самолечение до подсветки
-  const list = document.getElementById('tplList');
+  const list = $('tplList');
   list.innerHTML = '';
   if(isEmbedded && !state.templates.length){
     list.innerHTML = '<div class="tpl-item" style="color:var(--muted);cursor:default;">Загрузка шаблонов из базы…</div>';
@@ -1097,84 +1412,96 @@ function renderTplList(){
   state.templates.forEach(t=>{
     const row = document.createElement('div');
     row.className = 'tpl-item'+(t.id===state.activeTemplateId?' active':'');
+    row.title = t.name;
     normalizeTemplateKind(t);
     const isMain = t.role === t.kind;
     const roleBadge = ' <span class="role-badge"' + (isMain ? '' : ' style="color:var(--muted);font-weight:600;"') + '>'
       + (isMain ? '★ ' : '') + kindTitle(t.kind) + '</span>';
     row.innerHTML = `<span class="name">${escapeHtml(t.name)}${roleBadge}</span><span class="meta">${t.width}×${t.height}</span>`;
     row.addEventListener('click', ()=>{
-      state.activeTemplateId = t.id; state.selectedElementId=null; save();
-      renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
+      if(state.activeTemplateId === t.id) return;
+      state.activeTemplateId = t.id; state.selectedElementId=null;
+      ui.activeTemplateId = t.id; saveUi();
+      persist();
+      renderAll();
     });
     list.appendChild(row);
   });
+  const act = list.querySelector('.tpl-item.active');
+  if(act && act.scrollIntoView) act.scrollIntoView({block:'nearest'});
 }
 function syncTplSizeInputs(){
   const t = activeTemplate();
   if(!t) return;
-  document.getElementById('tplW').value = t.width;
-  document.getElementById('tplH').value = t.height;
-  document.getElementById('tplPreset').value = '';
+  $('tplW').value = t.width;
+  $('tplH').value = t.height;
+  const key = t.width+'x'+t.height;
+  const preset = $('tplPreset');
+  preset.value = [...preset.options].some(o=>o.value===key) ? key : '';
 }
 function syncTplRoleSelect(){
   const t = activeTemplate();
   if(!t) return;
   normalizeTemplateKind(t);
-  document.getElementById('tplKind').value = t.kind;
-  document.getElementById('tplDefault').checked = t.role === t.kind;
-  document.getElementById('tplDefaultLabel').textContent =
-    t.kind === 'price_tag' ? 'Основной шаблон для ценников' : 'Основной шаблон для этикеток';
+  $('tplKind').value = t.kind;
+  $('tplDefault').checked = t.role === t.kind;
+  $('tplDefaultLabel').textContent = 'Основной шаблон для ' + kindForWhat(t.kind);
 }
 
-document.getElementById('btnNewTpl').addEventListener('click', async ()=>{
+function setActiveTemplate(id){
+  state.activeTemplateId = id; state.selectedElementId = null;
+  ui.activeTemplateId = id; saveUi();
+}
+
+$('btnNewTpl').addEventListener('click', async ()=>{
   const name = await showPromptModal('Название нового шаблона:', 'Новый шаблон');
   if(!name) return;
   // Тип нового шаблона — как у открытого сейчас; сменить можно в «Тип шаблона»
   const cur = activeTemplate();
   const kind = cur ? normalizeTemplateKind(cur).kind : 'price_tag';
   const t = {id:uid(), name, width:58, height:40, kind, role:'none', elements:[]};
-  state.templates.push(t); state.activeTemplateId = t.id; state.selectedElementId=null;
-  save(); renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
-  toast('Тип нового шаблона: ' + kindTitle(kind) + ' — при необходимости смените его в поле «Тип шаблона»');
+  state.templates.push(t); setActiveTemplate(t.id);
+  save(); renderAll();
+  fitZoomIfTooBig();
+  toast('Тип нового шаблона: ' + kindTitle(kind) + ' — при необходимости смените его в «Параметрах шаблона»');
 });
-document.getElementById('btnDupTpl').addEventListener('click', ()=>{
+$('btnDupTpl').addEventListener('click', ()=>{
   const t = activeTemplate(); if(!t) return;
   const copy = JSON.parse(JSON.stringify(t));
   normalizeTemplateKind(t);
   copy.id = uid(); copy.name = t.name + ' (копия)'; copy.kind = t.kind; copy.role = 'none';
   copy.elements.forEach(e=> e.id = uid());
-  state.templates.push(copy); state.activeTemplateId = copy.id;
-  save(); renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
+  state.templates.push(copy); setActiveTemplate(copy.id);
+  save(); renderAll();
 });
-document.getElementById('btnRenameTpl').addEventListener('click', async ()=>{
+$('btnRenameTpl').addEventListener('click', async ()=>{
   const t = activeTemplate(); if(!t) return;
   const name = await showPromptModal('Новое название шаблона:', t.name);
   if(!name) return;
   t.name = name; save(); renderTplList(); renderCanvas();
 });
-document.getElementById('btnDelTpl').addEventListener('click', async ()=>{
+$('btnDelTpl').addEventListener('click', async ()=>{
   if(state.templates.length<=1){ toast('Нельзя удалить последний шаблон'); return; }
   const t = activeTemplate(); if(!t) return;
-  if(!(await showConfirmModal('Удалить шаблон «'+t.name+'»?'))) return;
+  if(!(await showConfirmModal('Удалить шаблон «'+t.name+'»? Это действие можно отменить кнопкой «Отменить» сверху.'))) return;
   state.templates = state.templates.filter(x=>x.id!==t.id);
-  state.activeTemplateId = state.templates[0].id;
-  state.selectedElementId = null;
-  save(); renderTplList(); syncTplSizeInputs(); syncTplRoleSelect(); renderCanvas();
+  setActiveTemplate(state.templates[0].id);
+  save(); renderAll();
 });
-document.getElementById('tplKind').addEventListener('change', (ev)=>{
+$('tplKind').addEventListener('change', (ev)=>{
   const t = activeTemplate(); if(!t) return;
   normalizeTemplateKind(t);
-  const newKind = ev.target.value === 'price_tag' ? 'price_tag' : 'barcode';
+  const newKind = ev.target.value === 'price_tag' ? 'price_tag' : ev.target.value === 'weighted' ? 'weighted' : 'barcode';
   if(newKind === t.kind) return;
   const wasMain = t.role === t.kind;
   t.kind = newKind;
   t.role = 'none'; // основным он был для прежнего типа — для нового выбирается заново
-  save(); renderTplList(); syncTplRoleSelect();
+  save(); renderTplList(); syncTplRoleSelect(); renderCanvasOnly();
   toast('Тип шаблона: ' + kindTitle(newKind) + ' — печатать его можно только как '
-    + (newKind === 'price_tag' ? 'ценник' : 'этикетку')
+    + kindAsWhat(newKind)
     + (wasMain ? '. Основной шаблон прежнего типа снят' : ''));
 });
-document.getElementById('tplDefault').addEventListener('change', (ev)=>{
+$('tplDefault').addEventListener('change', (ev)=>{
   const t = activeTemplate(); if(!t) return;
   normalizeTemplateKind(t);
   if(ev.target.checked){
@@ -1186,14 +1513,14 @@ document.getElementById('tplDefault').addEventListener('change', (ev)=>{
   }
   save(); renderTplList();
   toast(ev.target.checked
-    ? 'Готово — этот шаблон теперь основной для ' + (t.kind === 'price_tag' ? 'ценников' : 'этикеток')
+    ? 'Готово — этот шаблон теперь основной для ' + kindForWhat(t.kind)
     : 'Шаблон больше не основной — его можно выбрать вручную на странице печати');
 });
-document.getElementById('btnExportTpl').addEventListener('click', ()=>{
+$('btnExportTpl').addEventListener('click', ()=>{
   downloadJSON({templates: state.templates}, 'labels-templates.json');
 });
-document.getElementById('btnImportTpl').addEventListener('click', ()=> document.getElementById('fileImportTpl').click());
-document.getElementById('fileImportTpl').addEventListener('change', (ev)=>{
+$('btnImportTpl').addEventListener('click', ()=> $('fileImportTpl').click());
+$('fileImportTpl').addEventListener('change', (ev)=>{
   const file = ev.target.files[0]; if(!file) return;
   const reader = new FileReader();
   reader.onload = ()=>{
@@ -1202,15 +1529,18 @@ document.getElementById('fileImportTpl').addEventListener('change', (ev)=>{
       const tpls = data.templates || (Array.isArray(data)? data : null);
       if(!tpls) throw new Error('Не найдено поле templates');
       // Импортированный шаблон не перехватывает «основной» у существующих
-      tpls.forEach(t=>{ t.id = uid(); t.elements.forEach(e=> e.id = uid()); normalizeTemplateKind(t); t.role = 'none'; state.templates.push(t); });
-      save(); renderTplList(); renderCanvas();
+      tpls.forEach(t=>{
+        if(!t || !Array.isArray(t.elements) || !(Number(t.width)>0) || !(Number(t.height)>0)) throw new Error('Некорректный шаблон в файле');
+        t.id = uid(); t.elements.forEach(e=> e.id = uid()); normalizeTemplateKind(t); t.role = 'none'; state.templates.push(t);
+      });
+      save(); renderAll();
       toast('Шаблоны импортированы: '+tpls.length);
     }catch(e){ toast('Ошибка импорта: '+e.message); }
   };
   reader.readAsText(file);
   ev.target.value = '';
 });
-document.getElementById('btnSyncFromDb').addEventListener('click', async ()=>{
+$('btnSyncFromDb').addEventListener('click', async ()=>{
   if(!isEmbedded) return;
   if(!(await showConfirmModal('Обновить список шаблонов из базы? Текущий список слева будет заменён тем, что сохранено в настройках магазина.'))) return;
   window.parent.postMessage({source:'label-editor', requestTemplates:true}, '*');
@@ -1221,55 +1551,89 @@ function downloadJSON(obj, filename){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
 }
 
-document.getElementById('tplW').addEventListener('input', (ev)=>{
-  const t = activeTemplate(); t.width = clamp(parseFloat(ev.target.value)||10, 5, 400); save(); renderCanvas();
+$('tplW').addEventListener('input', (ev)=>{
+  const v = parseFloat(ev.target.value); if(!isFinite(v)) return;
+  const t = activeTemplate(); if(!t) return;
+  t.width = clamp(v, 5, 400); save(); renderCanvas(); syncPresetOnly();
 });
-document.getElementById('tplH').addEventListener('input', (ev)=>{
-  const t = activeTemplate(); t.height = clamp(parseFloat(ev.target.value)||10, 5, 400); save(); renderCanvas();
+$('tplH').addEventListener('input', (ev)=>{
+  const v = parseFloat(ev.target.value); if(!isFinite(v)) return;
+  const t = activeTemplate(); if(!t) return;
+  t.height = clamp(v, 5, 400); save(); renderCanvas(); syncPresetOnly();
 });
-document.getElementById('tplPreset').addEventListener('change', (ev)=>{
+function syncPresetOnly(){
+  const t = activeTemplate(); if(!t) return;
+  const key = t.width+'x'+t.height;
+  const preset = $('tplPreset');
+  preset.value = [...preset.options].some(o=>o.value===key) ? key : '';
+  renderTplList();
+}
+$('tplPreset').addEventListener('change', (ev)=>{
   if(!ev.target.value) return;
   const [w,h] = ev.target.value.split('x').map(Number);
-  const t = activeTemplate(); t.width=w; t.height=h;
-  document.getElementById('tplW').value=w; document.getElementById('tplH').value=h;
-  save(); renderCanvas();
+  const t = activeTemplate(); if(!t) return;
+  t.width=w; t.height=h;
+  $('tplW').value=w; $('tplH').value=h;
+  save(); renderCanvas(); renderTplList();
 });
 
 /* ===================== ДОБАВЛЕНИЕ ЭЛЕМЕНТОВ ===================== */
-const elGrid = document.getElementById('elBtnGrid');
-Object.keys(ELEMENT_DEFS).forEach(type=>{
-  const def = ELEMENT_DEFS[type];
-  const btn = document.createElement('button');
-  btn.innerHTML = `<span class="ic">${def.icon}</span><span>${def.label}</span>`;
-  btn.addEventListener('click', ()=>{
-    const t = activeTemplate(); if(!t) return;
-    const el = createElement(type);
-    el.x = clamp(el.x, 0, Math.max(0,t.width-el.w));
-    el.y = clamp(el.y, 0, Math.max(0,t.height-el.h));
-    t.elements.push(el);
-    state.selectedElementId = el.id;
-    save(); renderCanvas();
+const elGrid = $('elBtnGrid');
+ELEMENT_GROUPS.forEach(g=>{
+  const title = document.createElement('div');
+  title.className = 'elgroup'; title.textContent = g.title;
+  elGrid.appendChild(title);
+  const grid = document.createElement('div');
+  grid.className = 'elbtn-grid';
+  Object.keys(ELEMENT_DEFS).filter(k=>ELEMENT_DEFS[k].group===g.key).forEach(type=>{
+    const def = ELEMENT_DEFS[type];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = 'Добавить: '+def.label;
+    btn.innerHTML = `<span class="ic">${def.icon}</span><span class="tx">${def.short}</span>`;
+    btn.addEventListener('click', ()=>{
+      const t = activeTemplate(); if(!t) return;
+      const el = createElement(type);
+      // Не шире/выше самой этикетки (мелкие 30×20 и т.п.)
+      el.w = Math.min(el.w, t.width); el.h = Math.min(el.h, t.height);
+      el.x = clamp(el.x, 0, Math.max(0,t.width-el.w));
+      el.y = clamp(el.y, 0, Math.max(0,t.height-el.h));
+      t.elements.push(el);
+      state.selectedElementId = el.id;
+      save(); renderCanvas();
+    });
+    grid.appendChild(btn);
   });
-  elGrid.appendChild(btn);
+  elGrid.appendChild(grid);
 });
 
-/* ===================== ХОЛСТ: ZOOM / СЕТКА ===================== */
-document.getElementById('zoomIn').addEventListener('click', ()=>{ state.zoom = Math.min(12, state.zoom+0.5); updateZoomLabel(); renderCanvas(); });
-document.getElementById('zoomOut').addEventListener('click', ()=>{ state.zoom = Math.max(1, state.zoom-0.5); updateZoomLabel(); renderCanvas(); });
-function updateZoomLabel(){
-  const base = 3.7795; // px per mm at 100% (96dpi)
-  document.getElementById('zoomLabel').textContent = Math.round(state.zoom/base*100)+'%';
-}
-document.getElementById('chkGrid').addEventListener('change', renderCanvas);
-document.getElementById('chkSnap').addEventListener('change', ()=>{});
+/* ===================== ХОЛСТ: ZOOM / СЕТКА / ПРИВЯЗКА / ПРЕДПРОСМОТР ===================== */
+$('zoomIn').addEventListener('click', ()=> stepZoom(1));
+$('zoomOut').addEventListener('click', ()=> stepZoom(-1));
+$('zoomLabel').addEventListener('click', ()=> setZoom(PX_PER_MM_100, {center:true}));
+$('zoomFit').addEventListener('click', fitZoom);
+$('btnUndo').addEventListener('click', undo);
+$('btnRedo').addEventListener('click', redo);
 
-document.getElementById('previewProductSelect').addEventListener('change', (ev)=>{
-  state.previewProductId = ev.target.value; renderCanvas();
+function fitZoomIfTooBig(){
+  const t = activeTemplate(); if(!t) return;
+  const availW = scrollEl.clientWidth - 90, availH = scrollEl.clientHeight - 90;
+  if(availW > 50 && availH > 50 && (t.width*state.zoom > availW || t.height*state.zoom > availH)) fitZoom();
+}
+
+$('chkGrid').addEventListener('change', ()=>{ ui.grid = $('chkGrid').checked; saveUi(); renderCanvasOnly(); });
+$('chkSnap').addEventListener('change', ()=>{ ui.snap = $('chkSnap').checked; saveUi(); });
+
+$('previewProductSelect').addEventListener('change', (ev)=>{
+  state.previewProductId = ev.target.value;
+  ui.previewProductId = ev.target.value; saveUi();
+  renderCanvas();
 });
 function renderPreviewProductSelect(){
-  const sel = document.getElementById('previewProductSelect');
+  const sel = $('previewProductSelect');
   sel.innerHTML = '';
   if(!state.products.length){
     sel.innerHTML = '<option value="">Пример (demo)</option>';
@@ -1280,19 +1644,41 @@ function renderPreviewProductSelect(){
     opt.value = p.id; opt.textContent = p.name || '(без названия)';
     sel.appendChild(opt);
   });
+  // Демо-товары получают новые id при каждом запуске — запомненный id мог
+  // «протухнуть»; в таком случае берём первый товар. Дополнительно ищем по
+  // названию, чтобы выбор не терялся между сессиями.
+  if(state.previewProductId && !state.products.some(p=>p.id===state.previewProductId)){
+    const byName = state.products.find(p=>p.name===ui.previewProductName);
+    state.previewProductId = byName ? byName.id : null;
+  }
   if(state.previewProductId) sel.value = state.previewProductId;
+  else state.previewProductId = state.products[0].id;
+  sel.value = state.previewProductId;
 }
+$('previewProductSelect').addEventListener('change', ()=>{
+  const p = state.products.find(p=>p.id===state.previewProductId);
+  ui.previewProductName = p ? p.name : null; saveUi();
+});
+
+/* --- сворачиваемые секции: запоминаем состояние --- */
+ui.collapsed = ui.collapsed || {};
+document.querySelectorAll('details.sec').forEach(d=>{
+  const k = d.dataset.key;
+  if(ui.collapsed[k]) d.open = false;
+  d.addEventListener('toggle', ()=>{ ui.collapsed[k] = !d.open; saveUi(); });
+});
 
 /* ===================== СТАРТ ===================== */
 load();
-if(!isEmbedded) document.getElementById('btnSyncFromDb').style.display = 'none';
-document.getElementById('chkSnap').checked = !!state.settings.snapDefault;
-renderTplList();
-syncTplSizeInputs();
-syncTplRoleSelect();
+if(!isEmbedded) $('btnSyncFromDb').style.display = 'none';
+$('chkGrid').checked = ui.grid === undefined ? true : !!ui.grid;
+$('chkSnap').checked = ui.snap === undefined ? !!state.settings.snapDefault : !!ui.snap;
+histReset();
 renderPreviewProductSelect();
 updateZoomLabel();
-renderCanvas();
+renderAll();
+// Первое вписывание по размеру (если масштаб ещё не сохранён) — после раскладки
+requestAnimationFrame(()=>{ if(needInitialFit && activeTemplate()){ needInitialFit = false; fitZoom(); } });
 // Шаблоны из БД придут push-ом от родительской страницы (см. слушатель
 // message выше) — сами ничего не отправляем при старте, чтобы не перетереть
 // сервер пустым/устаревшим списком.

@@ -1,0 +1,1 @@
+const t=()=>({print:localStorage.getItem("receipt_print_on_pay")!=="0",ask:localStorage.getItem("receipt_ask_before_print")==="1"}),r=e=>{localStorage.setItem("receipt_print_on_pay",e.print?"1":"0"),localStorage.setItem("receipt_ask_before_print",e.ask?"1":"0")};export{t as g,r as s};

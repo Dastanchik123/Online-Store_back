@@ -1,0 +1,1 @@
+import{a8 as i,A as r,a9 as o,U as s}from"./D16nbZqo.js";const h=i(async(u,f)=>{let e,a;const t=r();t.isAuthenticated||([e,a]=o(()=>t.initAuth()),await e,a());{if(!t.isAuth)return s("/auth/staff");if(!t.hasPermission("orders.view"))return s("/")}});export{h as default};

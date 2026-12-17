@@ -1,0 +1,1 @@
+import{a8 as i,A as r,a9 as o,U as s}from"./DLycsCuM.js";const f=i(async(u,n)=>{let e,a;const t=r();t.isAuthenticated||([e,a]=o(()=>t.initAuth()),await e,a());{if(!t.isAuth)return s("/auth/staff");if(!t.hasPermission("cashier.access"))return s("/")}});export{f as default};

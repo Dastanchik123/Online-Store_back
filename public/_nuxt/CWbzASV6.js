@@ -1,0 +1,1 @@
+import{a6 as t,o as a,c as o,ao as s}from"./BK5aGYEj.js";const c={},n={class:"auth-layout"};function r(e,d){return a(),o("div",n,[s(e.$slots,"default",{},void 0,!0)])}const f=t(c,[["render",r],["__scopeId","data-v-2824d9af"]]);export{f as default};

@@ -3,19 +3,16 @@
     <url>
         <loc>https://kurulush-store.fly.dev/</loc>
         <image:image>
-            <image:loc>https://kurulush-store.fly.dev/storage/categories/image_1793299884_vkFEK7.webp</image:loc>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/503.jpg</image:loc>
         </image:image>
         <image:image>
-            <image:loc>https://kurulush-store.fly.dev/storage/categories/image_1793299891_D5AXtB.webp</image:loc>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/504.jpg</image:loc>
         </image:image>
         <image:image>
-            <image:loc>https://kurulush-store.fly.dev/storage/categories/image_1793299899_eVvMuf.webp</image:loc>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/152.jpg</image:loc>
         </image:image>
         <image:image>
-            <image:loc>https://kurulush-store.fly.dev/storage/products/image_1793801238_tyh9O2.webp</image:loc>
-        </image:image>
-        <image:image>
-            <image:loc>https://kurulush-store.fly.dev/storage/products/image_1791379823_bVW0Ux.webp</image:loc>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/623.jpg</image:loc>
         </image:image>
     </url>
     <url>
@@ -25,75 +22,200 @@
         </image:image>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/account-deletion</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/blog</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/catalog</loc>
         <image:image>
-            <image:loc>https://kurulush-store.fly.dev/storage/products/image_1793801238_tyh9O2.webp</image:loc>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/503.jpg</image:loc>
         </image:image>
         <image:image>
-            <image:loc>https://kurulush-store.fly.dev/storage/products/image_1791379823_bVW0Ux.webp</image:loc>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/504.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/152.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/623.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/1386.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/2335.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/955.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/398.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/192.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/165.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/150.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/142.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/595.jpg</image:loc>
+        </image:image>
+        <image:image>
+            <image:loc>https://kurulush-store.fly.dev/storage/products/import/251.jpg</image:loc>
         </image:image>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=1</loc>
-        <lastmod>2026-10-29T18:51:32Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=26</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=2</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=27</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=3</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=28</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=4</loc>
-        <lastmod>2026-10-29T18:51:24Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=29</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=5</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=30</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=6</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=31</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=7</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=32</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=8</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=33</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=9</loc>
-        <lastmod>2026-10-29T18:51:39Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=34</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=10</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=35</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=11</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=36</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=12</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=37</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=13</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=38</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/catalog?category_id=14</loc>
-        <lastmod>2026-10-06T19:12:17Z</lastmod>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=39</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=40</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=41</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=42</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=43</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=44</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=45</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=46</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=47</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=48</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=49</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=50</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=51</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=52</loc>
+        <lastmod>2026-12-10T06:27:45Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=53</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=54</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=55</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=56</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=57</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=58</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=59</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=60</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=61</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/catalog?category_id=62</loc>
+        <lastmod>2026-12-12T15:04:20Z</lastmod>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/contacts</loc>
@@ -825,9 +947,6 @@
         <loc>https://kurulush-store.fly.dev/product/241</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/242</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/243</loc>
     </url>
     <url>
@@ -976,9 +1095,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/292</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/293</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/294</loc>
@@ -1944,9 +2060,6 @@
         <loc>https://kurulush-store.fly.dev/product/614</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/615</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/616</loc>
     </url>
     <url>
@@ -2835,9 +2948,6 @@
         <loc>https://kurulush-store.fly.dev/product/911</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/912</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/913</loc>
     </url>
     <url>
@@ -2889,9 +2999,6 @@
         <loc>https://kurulush-store.fly.dev/product/929</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/930</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/931</loc>
     </url>
     <url>
@@ -2911,9 +3018,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/937</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/938</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/939</loc>
@@ -3040,9 +3144,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/980</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/981</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/982</loc>
@@ -3180,9 +3281,6 @@
         <loc>https://kurulush-store.fly.dev/product/1026</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/1027</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/1028</loc>
     </url>
     <url>
@@ -3241,9 +3339,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1047</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1048</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1049</loc>
@@ -3316,9 +3411,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1072</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1073</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1074</loc>
@@ -3450,9 +3542,6 @@
         <loc>https://kurulush-store.fly.dev/product/1116</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/1117</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/1118</loc>
     </url>
     <url>
@@ -3580,9 +3669,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1160</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1161</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1162</loc>
@@ -4389,9 +4475,6 @@
         <loc>https://kurulush-store.fly.dev/product/1429</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/1430</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/1431</loc>
     </url>
     <url>
@@ -4495,9 +4578,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1465</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1466</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1467</loc>
@@ -4639,9 +4719,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1513</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1514</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1515</loc>
@@ -4914,19 +4991,10 @@
         <loc>https://kurulush-store.fly.dev/product/1604</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/1605</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1606</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/1607</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1608</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1609</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1610</loc>
@@ -4945,9 +5013,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1615</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1616</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1617</loc>
@@ -5080,9 +5145,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1660</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1661</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1662</loc>
@@ -5241,9 +5303,6 @@
         <loc>https://kurulush-store.fly.dev/product/1713</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/1714</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/1715</loc>
     </url>
     <url>
@@ -5290,9 +5349,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1730</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1731</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1732</loc>
@@ -5358,19 +5414,7 @@
         <loc>https://kurulush-store.fly.dev/product/1752</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/1753</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/1754</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1755</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1756</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1757</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1758</loc>
@@ -5443,9 +5487,6 @@
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1781</loc>
-    </url>
-    <url>
-        <loc>https://kurulush-store.fly.dev/product/1782</loc>
     </url>
     <url>
         <loc>https://kurulush-store.fly.dev/product/1783</loc>
@@ -6105,9 +6146,6 @@
         <loc>https://kurulush-store.fly.dev/product/2001</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/2002</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/2003</loc>
     </url>
     <url>
@@ -6480,9 +6518,6 @@
         <loc>https://kurulush-store.fly.dev/product/2126</loc>
     </url>
     <url>
-        <loc>https://kurulush-store.fly.dev/product/2127</loc>
-    </url>
-    <url>
         <loc>https://kurulush-store.fly.dev/product/2128</loc>
     </url>
     <url>
@@ -6812,5 +6847,659 @@
     <url>
         <loc>https://kurulush-store.fly.dev/product/2237</loc>
     </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2238</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2239</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2240</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2241</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2242</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2243</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2244</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2245</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2246</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2247</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2248</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2249</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2250</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2251</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2252</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2253</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2254</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2255</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2256</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2257</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2258</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2259</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2260</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2261</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2262</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2263</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2264</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2265</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2266</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2267</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2268</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2269</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2270</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2271</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2272</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2273</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2274</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2275</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2276</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2277</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2278</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2279</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2280</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2281</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2282</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2283</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2284</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2285</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2286</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2287</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2288</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2289</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2290</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2291</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2292</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2293</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2294</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2295</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2296</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2297</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2298</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2299</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2300</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2301</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2302</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2303</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2304</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2305</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2306</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2307</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2308</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2309</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2310</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2311</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2312</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2313</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2314</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2315</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2316</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2317</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2318</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2319</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2320</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2321</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2322</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2323</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2324</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2325</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2326</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2327</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2328</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2329</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2330</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2331</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2332</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2333</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2334</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2335</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2336</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2337</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2338</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2339</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2340</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2341</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2342</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2343</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2344</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2345</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2346</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2347</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2348</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2349</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2350</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2351</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2352</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2353</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2354</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2355</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2356</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2357</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2358</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2359</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2360</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2361</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2362</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2363</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2364</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2365</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2366</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2367</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2368</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2369</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2370</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2371</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2372</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2373</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2374</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2375</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2376</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2377</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2378</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2379</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2380</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2381</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2382</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2383</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2384</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2385</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2386</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2387</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2388</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2389</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2390</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2391</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2392</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2393</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2394</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2395</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2396</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2397</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2398</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2399</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2400</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2401</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2402</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2403</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2404</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2405</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2406</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2407</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2408</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2409</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2410</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2411</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2412</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2413</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2414</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2415</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2416</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2417</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2418</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2419</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2420</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2421</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2422</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2423</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2424</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2425</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2426</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2427</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2428</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2429</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2430</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2431</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2432</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2433</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2434</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2435</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2436</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2437</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2438</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2439</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2440</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2441</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2442</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2443</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2444</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2445</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2446</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2447</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2448</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2449</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2450</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2451</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2452</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2453</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2454</loc>
+    </url>
+    <url>
+        <loc>https://kurulush-store.fly.dev/product/2455</loc>
+    </url>
 </urlset>
-<!-- XML Sitemap generated by @nuxtjs/sitemap v8.3.4 at 2026-12-01T13:44:12.160Z -->
+<!-- XML Sitemap generated by @nuxtjs/sitemap v8.3.4 at 2026-12-17T03:49:04.882Z -->
