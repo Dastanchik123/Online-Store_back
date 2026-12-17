@@ -494,7 +494,7 @@ const isEmbedded = window.parent !== window;
 function defaultSettings(){
   return {
     storeName: 'Мой магазин',
-    currency: '₽',
+    currency: 'сом',
     country: 'Россия',
     barcodeFormat: 'EAN13',
     gridSize: 2,
@@ -833,7 +833,10 @@ function buildElementContentHTML(el, product){
     case 'unit': {
       const up = Number(product.unitPrice)||0;
       const u = product.unit || '';
-      return escapeHtml((el.props.prefix||'') + (up? formatNumber(up)+' '+cur+' / ' : '') + u);
+      // Валюта — как на ценнике: у элемента «Цена» своя валюта, берём её
+      const priceEl = (state.templates.find(t=>(t.elements||[]).some(e=>e.id===el.id))?.elements||[]).find(e=>e.type==='price' && e.props && e.props.currency!==undefined);
+      const uc = el.props.currency ?? (priceEl ? priceEl.props.currency : cur);
+      return escapeHtml((el.props.prefix||'') + (up? formatNumber(up)+(uc?' '+uc:'')+' / ' : '') + u);
     }
     case 'country':
       return escapeHtml((el.props.prefix||'') + (product.country||''));
