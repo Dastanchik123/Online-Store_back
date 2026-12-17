@@ -1,0 +1,28 @@
+# Вебсокет-сервер (Pusher-протокол) для живых обновлений сайта и кассы.
+# Бэкенд kurulush-store шлёт события сюда (BROADCAST_DRIVER=pusher,
+# PUSHER_HOST=kurulush-soketi.fly.dev), фронт подписывается через
+# laravel-echo (NUXT_PUBLIC_WS_*). Секрет приложения — в fly secrets
+# (SOKETI_DEFAULT_APP_SECRET), id и key публичные.
+app = "kurulush-soketi"
+primary_region = "fra"
+
+[build]
+  image = "quay.io/soketi/soketi:1.6-16-debian"
+
+[env]
+  SOKETI_PORT = "6001"
+  SOKETI_DEFAULT_APP_ID = "kurulush"
+  SOKETI_DEFAULT_APP_KEY = "kurulush-key"
+  SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES = "false"
+
+[http_service]
+  internal_port = 6001
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
