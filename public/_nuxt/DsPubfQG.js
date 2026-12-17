@@ -1,0 +1,1 @@
+import{a8 as u,A as c,a9 as m,U as r}from"./BHm2cZ-N.js";const h=u(async o=>{let s,a;const e=c();e.isAuthenticated||([s,a]=m(()=>e.initAuth()),await s,a());{if(!e.isAuth)return r("/auth/staff");const t=o.meta.permission,i=Array.isArray(t)?t:t?[t]:[];if(!(i.length===0||i.some(n=>e.hasPermission(n))))return r("/")}});export{h as default};
