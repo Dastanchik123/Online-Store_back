@@ -57,6 +57,30 @@ class OrderReadySmsTest extends TestCase
         $this->assertStringContainsString('ORD-SMS1', $sms->sent[0][1]);
     }
 
+    // Через настоящий запрос персонала: контроллер после смены статуса
+    // сохраняет заказ ещё раз (shipped_at), и прежняя проверка
+    // wasChanged('status') молча пропускала SMS
+    public function test_sms_is_sent_when_staff_marks_order_assembled_via_api()
+    {
+        $sms = $this->sender();
+        $this->app->instance(SmsSender::class, $sms);
+
+        $order = $this->order();
+        DB::table('orders')->where('id', $order->id)->update(['status' => 'processing']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->putJson("/api/orders/{$order->id}", ['status' => 'shipped'])->assertOk();
+
+        $this->assertSame('shipped', $order->fresh()->status);
+        $this->assertNotNull($order->fresh()->shipped_at);
+        $this->assertCount(1, $sms->sent);
+        $this->assertSame('+996555123456', $sms->sent[0][0]);
+
+        // Повторное сохранение без смены статуса — второй SMS нет
+        $this->actingAs($admin)->putJson("/api/orders/{$order->id}", ['notes' => 'x'])->assertOk();
+        $this->assertCount(1, $sms->sent);
+    }
+
     public function test_no_sms_for_other_statuses_or_pos_orders()
     {
         $sms = $this->sender();

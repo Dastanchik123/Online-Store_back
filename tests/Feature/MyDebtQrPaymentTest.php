@@ -100,7 +100,7 @@ class MyDebtQrPaymentTest extends TestCase
         $this->assertEquals(500, (float) $debt->remaining_amount);
         $this->assertEquals(300, (float) $debt->paid_amount);
         $this->assertSame('partial', $debt->status);
-        $this->assertSame('pending', $debt->order->payment_status);
+        $this->assertSame('partial', $debt->order->payment_status);
         $this->actingAs($this->customer)->getJson("/api/my-debts/qr/{$qr['id']}")
             ->assertJsonPath('status', 'completed')
             ->assertJsonPath('debt.status', 'partial');
@@ -134,6 +134,38 @@ class MyDebtQrPaymentTest extends TestCase
         $this->assertEquals(500, (float) $debt->fresh()->remaining_amount);
         $this->assertSame(1, DebtPayment::count());
         $this->assertSame(1, FinancialTransaction::where('category', 'debt_payment')->count());
+    }
+
+    public function test_customer_pays_part_of_total_debt_by_qr_and_it_goes_to_oldest_orders()
+    {
+        $d1 = $this->debt(400);
+        $d2 = $this->debt(600);
+        $d3 = $this->debt(800);
+
+        $res = $this->actingAs($this->customer)->postJson('/api/my-debts/qr', ['amount' => 600])->assertCreated();
+        $id = $res->json('id');
+
+        $this->commit($id, '600.00')->assertOk();
+
+        $this->assertSame('paid', $d1->fresh()->status);
+        $this->assertEquals(400, $d2->fresh()->remaining_amount);
+        $this->assertSame('active', $d3->fresh()->status);
+    }
+
+    public function test_customer_cannot_pay_more_than_total_or_for_someone_else()
+    {
+        $this->debt(400);
+        $this->debt(600);
+        $other = User::factory()->create(['role' => 'user']);
+        $otherDebt = $this->debt(900, $other);
+
+        $this->actingAs($this->customer)->postJson('/api/my-debts/qr', ['amount' => 1001])->assertStatus(422);
+
+        // Платёж привязан только к долгам самого покупателя
+        $id = $this->actingAs($this->customer)->postJson('/api/my-debts/qr', ['amount' => 1000])->json('id');
+
+        $this->assertEquals(900, $otherDebt->fresh()->remaining_amount);
+        $this->actingAs($other)->getJson("/api/my-debts/qr/{$id}")->assertNotFound();
     }
 
     public function test_check_settles_when_webhook_is_late()

@@ -13,6 +13,12 @@ class Payment extends Model
     // вебхук или ответ провайдера (PaymentSettlementService), не сотрудник
     public const BANK_METHODS = ['mbank', 'qr'];
 
+    // Почему QR закрылся без оплаты (payment_details.closed_reason) — касса
+    // показывает это кассиру
+    public const CLOSED_DECLINED = 'declined';
+    public const CLOSED_EXPIRED  = 'expired';
+    public const CLOSED_OTHER    = 'closed';
+
     public function isBankPayment(): bool
     {
         return in_array($this->payment_method, self::BANK_METHODS, true);
@@ -21,6 +27,7 @@ class Payment extends Model
     protected $fillable = [
         'order_id',
         'customer_debt_id',
+        'debt_client_id',
         'payment_method',
         'status',
         'amount',

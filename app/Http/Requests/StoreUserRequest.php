@@ -31,6 +31,7 @@ class StoreUserRequest extends FormRequest
             'role'        => ['required', 'string', Rule::exists('roles', 'name')],
             'phone'       => ['required_if:role,user', 'nullable', 'string', 'max:32', Rule::unique('users', 'phone')],
             'terminal_id' => 'nullable|string',
+            'avatar'      => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ];
     }
 

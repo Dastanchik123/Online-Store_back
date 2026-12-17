@@ -86,14 +86,16 @@ class InventoryCountController extends Controller
                 }
 
                 $current = (float) $product->stock_quantity;
-                $counted = round((float) $item->counted_quantity, 2);
-                $delta   = round($counted - $current, 2);
+                $counted = round((float) $item->counted_quantity, 3);
+                $delta   = round($counted - $current, 3);
 
                 if (abs($delta) < 0.0005) {
                     continue;
                 }
 
                 if ($delta < 0) {
+                    // Недостача — из партий по ФИФО; излишек — остаток без партии
+                    app(\App\Services\Inventory\FifoCostService::class)->consume($product, abs($delta));
                     $writeOffItems[] = ['product_id' => $product->id, 'quantity' => abs($delta)];
                 } else {
                     $receiptItems[] = ['product_id' => $product->id, 'quantity' => $delta];

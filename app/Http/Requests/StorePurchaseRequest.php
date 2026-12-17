@@ -23,6 +23,7 @@ class StorePurchaseRequest extends FormRequest
             'items.*.sale_price' => 'nullable|numeric|min:0',
             'paid_amount'        => 'required|numeric|min:0',
             'notes'              => 'nullable|string',
+            'payment_method'     => 'nullable|in:cash,bank_transfer,card',
         ];
     }
 }

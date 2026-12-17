@@ -82,6 +82,11 @@ class OrderLifecycleService
             $product     = $item->product;
             $qtyToReturn = max(0, (float) $item->quantity - (float) $item->refunded_quantity);
 
+            if ($qtyToReturn > 0) {
+                // Товар возвращается в те партии, из которых был продан
+                app(\App\Services\Inventory\FifoCostService::class)->restoreForItem($item, $qtyToReturn);
+            }
+
             if ($product && $qtyToReturn > 0) {
                 $baseQty = ($item->is_package && $product->package_size)
                     ? $qtyToReturn * (float) $product->package_size
@@ -160,7 +165,7 @@ class OrderLifecycleService
     public function releaseCoupon(Order $order): void
     {
         if ($order->coupon_id) {
-            Coupon::whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
+            Coupon::withTrashed()->whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
         }
     }
 }

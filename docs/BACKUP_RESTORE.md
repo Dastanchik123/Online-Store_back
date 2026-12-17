@@ -86,3 +86,17 @@ $bin = "C:\OSPanel\modules\database\PostgreSQL-14-Win10\bin"
 
 Ограничение: копии лежат на том же ПК. Диск D — другой раздел, но не другая
 машина: раз в неделю копируйте папку на флешку или в облако.
+
+### Копии в Google Диске зашифрованы
+
+В `Мой диск\Kurulush-backups` лежат файлы `*.gpg` (AES256, пароль в
+`deploy/backup-password.txt`; копию пароля храните отдельно, например в менеджере паролей).
+Расшифровка (PowerShell):
+
+```powershell
+$env:GNUPGHOME = "/c/fc-temp/gnupg"
+& "C:\Program Files\Git\usr\bin\gpg.exe" --pinentry-mode loopback -o db.dump -d db_ДАТА.dump.gpg
+```
+
+gpg спросит пароль. Дальше как в разделе выше (`pg_restore` / распаковка zip).
+Бэкап также включает `public_ДАТА.zip` — распаковать в `Online-Store_back\public`.

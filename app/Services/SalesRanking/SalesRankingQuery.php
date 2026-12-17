@@ -74,7 +74,8 @@ class SalesRankingQuery
 
     public static function costSql(): string
     {
-        return 'COALESCE(oi.purchase_price, 0) * (' . self::unitsSql() . ')';
+        // Себестоимость по партиям (ФИФО) — тот же расчёт, что в ProfitReport
+        return 'COALESCE(' . \App\Services\Reports\ProfitReport::costSql() . ', 0)';
     }
 
     public static function bucketSql(string $bucket, string $col = 'o.created_at'): string
@@ -243,7 +244,7 @@ class SalesRankingQuery
                 $selects[] = "COUNT(DISTINCT CASE WHEN $cond THEN o.id END) AS {$p}_{$short}_orders";
             }
         }
-        $selects[] = "COUNT(CASE WHEN {$this->cur()} AND oi.purchase_price > 0 THEN 1 END) AS cost_lines";
+        $selects[] = "COUNT(CASE WHEN {$this->cur()} AND COALESCE(oi.cost_amount, 0) > 0 THEN 1 END) AS cost_lines";
         $row = (array) $q->selectRaw(implode(', ', $selects))->first();
 
         $out = ['cost_lines' => (int) ($row['cost_lines'] ?? 0)];

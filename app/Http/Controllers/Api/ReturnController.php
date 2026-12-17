@@ -12,6 +12,7 @@ class ReturnController extends Controller
     public function index(Request $request)
     {
         $query = FinancialTransaction::where('category', 'refund')
+            ->where(fn ($q) => $q->whereNull('trackable_type')->orWhere('trackable_type', '!=', \App\Models\Payment::class))
             ->with(['user', 'trackable.items.product'])
             ->latest();
 
@@ -26,8 +27,8 @@ class ReturnController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('description', 'like', "%{$search}%")
-                    ->orWhereHasMorph('trackable', [Order::class], function ($oq) use ($search) {
+                \App\Support\TextSearch::whereContains($q, 'description', $search);
+                $q->orWhereHasMorph('trackable', [Order::class], function ($oq) use ($search) {
                         $oq->where('order_number', 'like', "%{$search}%")
                             ->orWhere('id', 'like', "%{$search}%");
                     });
@@ -40,7 +41,8 @@ class ReturnController extends Controller
     
     public function summary(Request $request)
     {
-        $query = FinancialTransaction::where('category', 'refund');
+        $query = FinancialTransaction::where('category', 'refund')
+            ->where(fn ($q) => $q->whereNull('trackable_type')->orWhere('trackable_type', '!=', \App\Models\Payment::class));
 
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->date_from);
@@ -53,8 +55,8 @@ class ReturnController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('description', 'like', "%{$search}%")
-                    ->orWhereHasMorph('trackable', [Order::class], function ($oq) use ($search) {
+                \App\Support\TextSearch::whereContains($q, 'description', $search);
+                $q->orWhereHasMorph('trackable', [Order::class], function ($oq) use ($search) {
                         $oq->where('order_number', 'like', "%{$search}%")
                             ->orWhere('id', 'like', "%{$search}%");
                     });

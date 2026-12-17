@@ -177,6 +177,41 @@ class PosShiftTest extends TestCase
         $this->actingAs($this->cashier)->getJson('/api/pos/shifts')->assertStatus(403);
     }
 
+    public function test_admin_can_force_close_open_shift_with_permission()
+    {
+        $id = $this->openShift(100);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        // Причина обязательна
+        $this->actingAs($admin)->postJson("/api/pos/shifts/{$id}/close", [])->assertStatus(422);
+
+        // Без суммы — закрытие по учёту, расхождения нет
+        $this->actingAs($admin)->postJson("/api/pos/shifts/{$id}/close", ['reason' => 'Кассир не закрыл'])
+            ->assertOk()
+            ->assertJsonPath('shift.is_open', false)
+            ->assertJsonPath('shift.cash_difference', 0)
+            ->assertJsonPath('shift.admin_close.reason', 'Кассир не закрыл')
+            ->assertJsonPath('shift.closed_by.id', $admin->id);
+
+        // Повторно — уже закрыта
+        $this->actingAs($admin)->postJson("/api/pos/shifts/{$id}/close", ['reason' => 'ещё раз'])->assertStatus(409);
+
+        // Новая смена на кассе открывается как обычно
+        $this->openShift(0);
+    }
+
+    public function test_force_close_requires_shifts_close_permission()
+    {
+        $id = $this->openShift();
+        RolePermission::firstOrCreate(['role' => 'cashier', 'permission' => 'shifts.view']);
+
+        $this->actingAs($this->cashier)->postJson("/api/pos/shifts/{$id}/close", ['reason' => 'тест'])->assertStatus(403);
+
+        RolePermission::firstOrCreate(['role' => 'cashier', 'permission' => 'shifts.close']);
+        $this->actingAs($this->cashier)->postJson("/api/pos/shifts/{$id}/close", ['reason' => 'тест', 'counted_cash' => 900])
+            ->assertOk()->assertJsonPath('shift.cash_difference', -100);
+    }
+
     public function test_close_is_blocked_while_qr_sale_waits_for_payment()
     {
         $id = $this->openShift();

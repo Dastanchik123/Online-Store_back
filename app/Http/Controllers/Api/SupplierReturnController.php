@@ -43,8 +43,8 @@ class SupplierReturnController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('notes', 'like', "%{$search}%")
-                    ->orWhere('reason', 'like', "%{$search}%");
+                \App\Support\TextSearch::whereContains($q, 'notes', $search);
+                \App\Support\TextSearch::orWhereContains($q, 'reason', $search);
             });
         }
 
@@ -192,6 +192,14 @@ class SupplierReturnController extends Controller
                         $item->update(['unit_cost' => $unitCost, 'total' => $total]);
                     }
 
+                    // Товар уходит из партии этой закупки
+                    try {
+                        app(\App\Services\Inventory\FifoCostService::class)
+                            ->returnToSupplier($purchaseItem->id, $baseQty, $product->name);
+                    } catch (\DomainException $e) {
+                        throw new SupplierReturnException($e->getMessage(), 422);
+                    }
+
                     $oldStock = (float) $product->stock_quantity;
                     $newStock = $oldStock - $baseQty;
                     $product->update(['stock_quantity' => $newStock]);
@@ -260,6 +268,10 @@ class SupplierReturnController extends Controller
                         $baseQty = $purchaseItem
                             ? $this->baseQuantity($product, (float) $item->quantity, (bool) $purchaseItem->is_package)
                             : (float) $item->quantity;
+
+                        if ($purchaseItem) {
+                            app(\App\Services\Inventory\FifoCostService::class)->cancelReturnToSupplier($purchaseItem->id, $baseQty);
+                        }
 
                         $oldStock = (float) $product->stock_quantity;
                         $newStock = $oldStock + $baseQty;

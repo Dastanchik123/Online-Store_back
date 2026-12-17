@@ -12,7 +12,7 @@ class OrderStatusChangedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    // Те же подписи статусов, что в Online-Store_front/app/pages/order-tracking.vue —
+    // Те же подписи статусов, что в Online-Store_front/app/pages/profile/orders (страница заказов) —
     // при изменении там стоит поправить и здесь.
     private const STATUS_LABELS = [
         'pending'    => 'В обработке',
@@ -41,7 +41,7 @@ class OrderStatusChangedNotification extends Notification implements ShouldQueue
             ->subject("Заказ #{$order->order_number}: {$label}")
             ->greeting('Обновление по заказу')
             ->line("Статус вашего заказа #{$order->order_number} изменился: {$label}.")
-            ->action('Отследить заказ', url('/order-tracking'))
+            ->action('Мои заказы', url('/profile/orders'))
             ->line("Введите номер заказа {$order->order_number} на странице отслеживания, чтобы увидеть детали.");
     }
 }

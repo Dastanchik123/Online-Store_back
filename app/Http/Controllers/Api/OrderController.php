@@ -5,11 +5,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Requests\UpdateOrderRequest;
 use App\Models\Address;
+use App\Models\AuditLog;
 use App\Models\Cart;
 use App\Models\CustomerDebt;
 use App\Models\FinancialTransaction;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\User;
 use App\Exceptions\OrderStateException;
 use App\Exceptions\PaymentProviderUnavailableException;
 use App\Services\Orders\OrderLifecycleService;
@@ -63,7 +65,8 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         $user  = Auth::user();
-        $query = Order::query()->with('items.product', 'shippingAddress', 'billingAddress', 'user', 'staff')
+        $query = Order::query()->with('items.product', 'shippingAddress', 'billingAddress', 'user', 'staff',
+            'debt:id,order_id,paid_amount,remaining_amount,status,due_date')
             // Оплата подтверждена банком — админка блокирует смену оплаты
             ->withExists(['payments as paid_by_bank' => fn ($q) => Order::whereBankConfirmed($q)]);
 
@@ -140,13 +143,24 @@ class OrderController extends Controller
             // ("operator does not exist: bigint ~~ unknown"), ищем точным совпадением.
             // ilike — регистронезависимый поиск по номеру чека и имени (Postgres).
             $like = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->where(function ($q) use ($search, $like) {
+            // Номер хранится как +996XXXXXXXXX, а ищут «0555 12 34» или «555123»:
+            // сравниваем по цифрам без ведущего 996/0
+            $digits = preg_replace('/^(996|0)/', '', preg_replace('/\D+/', '', $search));
+            $query->where(function ($q) use ($search, $like, $digits) {
                 if (ctype_digit($search)) {
                     $q->orWhere('id', (int) $search);
                 }
                 $q->orWhere('order_number', $like, "%{$search}%")
-                    ->orWhereHas('user', function ($qu) use ($search, $like) {
-                        $qu->where('name', $like, "%{$search}%");
+                    ->orWhereHas('user', function ($qu) use ($search, $like, $digits) {
+                        $qu->where(function ($w) use ($search, $like, $digits) {
+                            // Имя — через TextSearch: ilike в локали C базы
+                            // не меняет регистр у кириллицы
+                            \App\Support\TextSearch::whereContains($w, 'name', $search);
+                            $w->orWhere('phone', $like, "%{$search}%");
+                            if (strlen($digits) >= 3) {
+                                $w->orWhere('phone', 'like', "%{$digits}%");
+                            }
+                        });
                     });
             });
         }
@@ -231,7 +245,7 @@ class OrderController extends Controller
                 if ($price <= 0) {
                     throw ValidationException::withMessages(['cart' => ["У товара «{$product->name}» не указана цена — уберите его из корзины или свяжитесь с магазином."]]);
                 }
-                $lines[]   = [$product, $quantity, $price];
+                $lines[]   = [$product, $quantity, $price, $product->promoOriginalPrice($price)];
                 $subtotal += $price * $quantity;
             }
 
@@ -241,7 +255,7 @@ class OrderController extends Controller
             $couponId     = null;
 
             if (! empty($validated['coupon_code'])) {
-                $coupon = \App\Models\Coupon::where('code', $validated['coupon_code'])->lockForUpdate()->first();
+                $coupon = \App\Models\Coupon::whereCode($validated['coupon_code'])->lockForUpdate()->first();
 
                 if (! $coupon || ! $coupon->isValid() || $subtotal < $coupon->min_order_amount) {
                     throw ValidationException::withMessages(['coupon_code' => ['Купон недействителен или истёк.']]);
@@ -259,6 +273,10 @@ class OrderController extends Controller
             }
 
             $total        = $subtotal + $shippingCost - $discount;
+            $itemsDiscount = round(array_sum(array_map(
+                fn ($l) => $l[3] !== null ? ($l[3] - $l[2]) * $l[1] : 0,
+                $lines
+            )), 2);
 
             
             $order = Order::create([
@@ -272,6 +290,7 @@ class OrderController extends Controller
                 'tax'                 => $tax,
                 'shipping_cost'       => $shippingCost,
                 'discount'            => $discount,
+                'items_discount'      => $itemsDiscount,
                 'coupon_id'           => $couponId,
                 'total'               => $total,
                 'notes'               => $validated['notes'] ?? null,
@@ -279,18 +298,20 @@ class OrderController extends Controller
             ]);
 
 
-            foreach ($lines as [$product, $quantity, $price]) {
-                OrderItem::create([
+            foreach ($lines as [$product, $quantity, $price, $originalPrice]) {
+                $orderItem = OrderItem::create([
                     'order_id'       => $order->id,
                     'product_id'     => $product->id,
                     'product_name'   => $product->name,
                     'product_sku'    => $product->sku,
                     'quantity'       => $quantity,
-                    'purchase_price' => $product->purchase_price,
                     'price'          => $price,
+                    'original_price' => $originalPrice,
                     'total'          => $price * $quantity,
                 ]);
 
+                // Себестоимость — из партий по ФИФО, до уменьшения остатка
+                app(\App\Services\Inventory\FifoCostService::class)->consumeForItem($orderItem, $product);
 
                 $product->decrement('stock_quantity', $quantity);
                 $product->update(['in_stock' => $product->stock_quantity > 0]);
@@ -399,7 +420,8 @@ class OrderController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        $order->load('items.product', 'shippingAddress', 'billingAddress', 'payments');
+        // user — для окна заказа в админке (имя, телефон, ссылка на клиента)
+        $order->load('items.product', 'shippingAddress', 'billingAddress', 'payments', 'user:id,name,phone');
         $order->setAttribute('paid_by_bank', $order->isPaidByBank());
         $order->setAttribute('payment_deadline', $this->paymentDeadline($order));
         // Для перепечатки чека: только имя кассира — заказ видит и покупатель
@@ -481,7 +503,7 @@ class OrderController extends Controller
                 $order->update($otherFields);
             }
 
-            $this->broadcastStatus($order);
+            $this->broadcastStatus($order, $order->status !== $oldStatus);
 
             return response()->json($order->load('items.product'));
         }
@@ -618,15 +640,19 @@ class OrderController extends Controller
 
             // Восстановление отменённого/возвращённого заказа
             if ($reactivating) {
-                foreach ($order->items()->with('product')->get() as $item) {
+                foreach ($order->items()->orderBy('product_id')->get() as $item) {
+                    $product = \App\Models\Product::whereKey($item->product_id)->lockForUpdate()->first();
+                    $item->setRelation('product', $product);
                     if ($item->product) {
+                        // Снова продано — снова списываем из партий
+                        app(\App\Services\Inventory\FifoCostService::class)->consumeForItem($item, $item->product);
                         $item->product->decrement('stock_quantity', $this->baseQuantity($item->product, (float) $item->quantity, (bool) $item->is_package));
                     }
                     $item->update(['refunded_quantity' => 0]);
                 }
 
                 if ($order->coupon_id) {
-                    \App\Models\Coupon::whereKey($order->coupon_id)->increment('used_count');
+                    \App\Models\Coupon::withTrashed()->whereKey($order->coupon_id)->increment('used_count');
                 }
 
                 FinancialTransaction::where('trackable_type', Order::class)
@@ -649,15 +675,18 @@ class OrderController extends Controller
 
         // Рассылка — после коммита: внутри транзакции HTTP-вызов к Soketi
         // держал бы блокировки, а слушатели получали бы ещё не записанное
-        $this->broadcastStatus($order);
+        $this->broadcastStatus($order, $order->status !== $oldStatus);
 
         return response()->json($order->load('items.product'));
     }
 
-    private function broadcastStatus(Order $order): void
+    // $statusChanged передаётся явно: после смены статуса заказ сохраняется
+    // ещё раз (shipped_at, delivered_at, прочие поля), и wasChanged('status')
+    // к моменту события уже false — из-за этого не уходила SMS «заказ собран»
+    private function broadcastStatus(Order $order, bool $statusChanged): void
     {
         try {
-            event(new \App\Events\OrderStatusUpdated($order));
+            event(new \App\Events\OrderStatusUpdated($order, $statusChanged));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Broadcast failed (OrderStatusUpdated): ' . $e->getMessage());
         }
@@ -680,6 +709,12 @@ class OrderController extends Controller
 
         if (in_array($order->status, ['cancelled', 'refunded'])) {
             return response()->json(['message' => 'Заказ отменён: время на оплату истекло или он отменён вручную. Оформите заказ заново.'], 400);
+        }
+
+        // Заказ в долг оплачивается выплатами по долгу, а не QR на всю сумму:
+        // клиент заплатил бы целиком то, что уже частично оплачено
+        if ($order->hasOpenDebt()) {
+            return response()->json(['message' => 'По заказу есть долг — оплата принимается как погашение долга.'], 409);
         }
 
         // Старый QR гасим у провайдера до выпуска нового — иначе по обоим
@@ -752,6 +787,40 @@ class OrderController extends Controller
     }
 
     
+    // Кто купил: записать кассовую продажу на клиента или снять клиента (null —
+    // «гость»). Состав чека, деньги, склад и смена не меняются. Продажу в долг
+    // не трогаем — на её клиента завязан долг.
+    public function setCustomer(Request $request, Order $order)
+    {
+        if (! Auth::user()->hasPermission('orders.edit')) {
+            return response()->json(['message' => 'Forbidden. Missing permission: orders.edit'], 403);
+        }
+
+        $validated = $request->validate([
+            'user_id' => 'nullable|integer|exists:users,id',
+        ]);
+
+        if ($order->channel !== Order::CHANNEL_POS) {
+            return response()->json(['message' => 'Клиента можно менять только у кассовых продаж.'], 422);
+        }
+        if ($order->is_debt || $order->debt()->exists()) {
+            return response()->json(['message' => 'Это продажа в долг — клиента в ней менять нельзя.'], 422);
+        }
+
+        $userId = $validated['user_id'] ?? null;
+        if ($userId !== null && ! User::where('id', $userId)->where('role', 'user')->exists()) {
+            return response()->json(['message' => 'Выберите клиента из списка покупателей.'], 422);
+        }
+
+        $oldId = $order->user_id;
+        if ($oldId !== $userId) {
+            $order->update(['user_id' => $userId]);
+            AuditLog::record('order.customer_changed', $order, ['user_id' => $oldId], ['user_id' => $userId]);
+        }
+
+        return response()->json($order->fresh()->load('items.product', 'user', 'staff'));
+    }
+
     public function returnItems(Request $request, Order $order)
     {
         // Возврат: право «Управление заказами» (любой заказ) или отдельное право
@@ -774,6 +843,12 @@ class OrderController extends Controller
 
             if (in_array($order->status, ['cancelled', 'refunded'], true)) {
                 throw ValidationException::withMessages(['items' => ['Заказ уже отменён — возвращать нечего.']]);
+            }
+
+            // Неоплаченный заказ (ждёт оплаты): товар ещё не списан со склада и
+            // денег нет — вернуть нечего, его нужно отменить
+            if ($order->status === 'pending' && $order->payment_status !== 'paid') {
+                throw ValidationException::withMessages(['items' => ['Заказ ещё не оплачен — возвращать нечего. Отмените заказ.']]);
             }
 
             // Скидка чека (купон + ручная) распределяется по позициям
@@ -805,11 +880,18 @@ class OrderController extends Controller
                     ]]);
                 }
 
+                // Товар возвращается в те партии, из которых был продан
+                app(\App\Services\Inventory\FifoCostService::class)->restoreForItem($orderItem, $quantity);
+
                 $orderItem->increment('refunded_quantity', $quantity);
 
                 if ($product) {
-                    $product->increment('stock_quantity', $this->baseQuantity($product, $quantity, (bool) $orderItem->is_package));
-                    $product->update(['in_stock' => $product->stock_quantity > 0]);
+                    $baseQty = $this->baseQuantity($product, $quantity, (bool) $orderItem->is_package);
+                    $product->increment('stock_quantity', $baseQty);
+                    // Продажа увеличила счётчик популярности — возврат его откатывает
+                    $product->sales_count = max(0, (float) $product->sales_count - $baseQty);
+                    $product->in_stock    = $product->stock_quantity > 0;
+                    $product->save();
                 }
 
                 $refundAmount += $quantity * (float) $orderItem->price * $ratio;
@@ -855,6 +937,22 @@ class OrderController extends Controller
                     'description'    => "Частичный возврат товаров по заказу #{$order->order_number}",
                     // Возврат денег покупателю — только наличными
                     'payment_method' => 'cash',
+                ]);
+            }
+
+            // Вернули весь чек — заказ в статусе «Возврат», как после отмены:
+            // иначе он так и висел «доставлен / оплачен». Частичный возврат
+            // статус не меняет. Отчёты от этого не меняются: у полностью
+            // возвращённого чека выручка и себестоимость и так нулевые.
+            $fullyReturned = OrderItem::where('order_id', $order->id)
+                ->whereRaw('quantity - refunded_quantity > 0.0005')
+                ->doesntExist();
+            if ($fullyReturned) {
+                $order->update([
+                    'status'         => 'refunded',
+                    'payment_status' => $order->payment_status === 'paid' || $cashRefund > 0
+                        ? 'refunded'
+                        : $order->payment_status,
                 ]);
             }
 

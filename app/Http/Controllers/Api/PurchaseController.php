@@ -17,6 +17,10 @@ class PurchaseController extends Controller
 {
     use ConvertsPackageQuantity;
 
+    public function __construct(private \App\Services\Inventory\FifoCostService $fifo)
+    {
+    }
+
     public function index(Request $request)
     {
         $query = Purchase::with(['supplier:id,name', 'items.product:id,name,sku,price,sale_price,purchase_price,image,images,unit,package_unit,package_size']);
@@ -39,10 +43,14 @@ class PurchaseController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where('notes', 'like', "%{$search}%");
+            \App\Support\TextSearch::whereContains($query, 'notes', $search);
         }
 
-        return $query->latest()->paginate(min(max((int) $request->get('per_page', 15), 1), 200));
+        $page     = $query->latest()->paginate(min(max((int) $request->get('per_page', 15), 1), 200));
+        $returned = Purchase::returnedTotals($page->getCollection()->pluck('id')->all());
+        $page->getCollection()->each(fn ($p) => $p->setAttribute('returned_amount', $returned[$p->id] ?? 0));
+
+        return $page;
     }
 
     public function store(StorePurchaseRequest $request)
@@ -78,10 +86,12 @@ class PurchaseController extends Controller
                     $purchase->supplier->increment('debt_to_supplier', $unpaidAmount);
                 }
 
+                $promoReset = [];
+
                 foreach ($validated['items'] as $itemData) {
                     $isPackage = (bool) ($itemData['is_package'] ?? false);
 
-                    PurchaseItem::create([
+                    $purchaseItem = PurchaseItem::create([
                         'purchase_id' => $purchase->id,
                         'product_id'  => $itemData['product_id'],
                         'quantity'    => $itemData['quantity'],
@@ -91,13 +101,14 @@ class PurchaseController extends Controller
                     ]);
 
 
-                    $product = Product::find($itemData['product_id']);
+                    $product = Product::whereKey($itemData['product_id'])->lockForUpdate()->first();
                     if ($product) {
+                        $this->receiveBatch($product, $purchaseItem, $isPackage);
                         $product->increment('stock_quantity', $this->baseQuantity($product, $itemData['quantity'], $isPackage));
                         $product->update([
                             'in_stock' => true,
                             ...$this->latestCost($product, (float) $itemData['buy_price'], $isPackage),
-                            ...(isset($itemData['sale_price']) ? ['price' => $itemData['sale_price']] : []),
+                            ...$this->salePriceUpdate($product, $itemData, $isPackage, $promoReset),
                         ]);
                     }
                 }
@@ -112,10 +123,14 @@ class PurchaseController extends Controller
                         'trackable_type' => Purchase::class,
                         'trackable_id'   => $purchase->id,
                         'description'    => "Оплата за покупку №{$purchase->id}",
+                        'payment_method' => ($validated['payment_method'] ?? 'cash') === 'cash' ? 'cash' : 'bank',
                     ]);
                 }
 
-                return response()->json($purchase->load('items.product'), 201);
+                return response()->json(
+                    $purchase->load('items.product')->setAttribute('promo_reset', $promoReset),
+                    201
+                );
             });
         } catch (\Exception $e) {
             \Log::error("Purchase store error: " . $e->getMessage(), [
@@ -130,7 +145,7 @@ class PurchaseController extends Controller
 
     public function show(Purchase $purchase)
     {
-        return $purchase->load('supplier', 'items.product');
+        return $purchase->load('supplier', 'items.product')->setAttribute('returned_amount', $purchase->returnedAmount());
     }
 
     /**
@@ -171,6 +186,14 @@ class PurchaseController extends Controller
             ], 409);
         }
 
+        // Товар этой закупки уже продавался по её цене — переписать партию
+        // значило бы задним числом поменять себестоимость проданного
+        if (isset($validated['items']) && ! $this->fifo->purchaseItemsUntouched($purchase->items()->pluck('id'))) {
+            return response()->json([
+                'message' => 'Нельзя менять позиции закупки: товар из неё уже продан или списан. Оформите новую закупку или возврат поставщику.',
+            ], 409);
+        }
+
         // Как в destroy(): старые позиции списываются со склада целиком — если
         // товар уже продан, остаток молча уходил в минус. Считаем итоговое
         // изменение по каждому товару (новое количество минус старое)
@@ -200,6 +223,7 @@ class PurchaseController extends Controller
         }
 
         return DB::transaction(function () use ($validated, $purchase, $request) {
+            $promoReset  = [];
             $oldUnpaid   = $purchase->total_amount - $purchase->paid_amount;
             $oldSupplier = $purchase->supplier;
 
@@ -214,6 +238,7 @@ class PurchaseController extends Controller
                 }
 
 
+                $this->fifo->removePurchaseItems($purchase->items()->pluck('id'));
                 $purchase->items()->delete();
 
 
@@ -223,7 +248,7 @@ class PurchaseController extends Controller
                     $subtotal     = $itemData['quantity'] * $itemData['buy_price'];
                     $totalAmount += $subtotal;
 
-                    PurchaseItem::create([
+                    $purchaseItem = PurchaseItem::create([
                         'purchase_id' => $purchase->id,
                         'product_id'  => $itemData['product_id'],
                         'quantity'    => $itemData['quantity'],
@@ -232,13 +257,14 @@ class PurchaseController extends Controller
                         'total'       => $subtotal,
                     ]);
 
-                    $product = Product::find($itemData['product_id']);
+                    $product = Product::whereKey($itemData['product_id'])->lockForUpdate()->first();
                     if ($product) {
+                        $this->receiveBatch($product, $purchaseItem, $isPackage, $purchase->created_at);
                         $product->increment('stock_quantity', $this->baseQuantity($product, $itemData['quantity'], $isPackage));
                         $product->update([
                             'in_stock' => true,
                             ...$this->latestCost($product, (float) $itemData['buy_price'], $isPackage),
-                            ...(isset($itemData['sale_price']) ? ['price' => $itemData['sale_price']] : []),
+                            ...$this->salePriceUpdate($product, $itemData, $isPackage, $promoReset),
                         ]);
                     }
                 }
@@ -247,10 +273,12 @@ class PurchaseController extends Controller
 
             
             $purchase->fill($request->only(['supplier_id', 'paid_amount', 'notes']));
-            if (round((float) $purchase->paid_amount * 100) > round((float) $purchase->total_amount * 100)) {
+            // Возвращённое поставщику оплачивать не нужно
+            $payable = (float) $purchase->total_amount - $purchase->returnedAmount();
+            if ($purchase->isDirty('paid_amount') && round((float) $purchase->paid_amount * 100) > round($payable * 100)) {
                 // исключение откатывает транзакцию вместе с изменением позиций
                 throw ValidationException::withMessages([
-                    'paid_amount' => ['Оплачено больше суммы закупки (' . round((float) $purchase->total_amount, 2) . ' сом).'],
+                    'paid_amount' => ['Оплачено больше, чем нужно платить по закупке (' . round(max(0, $payable), 2) . ' сом с учётом возврата поставщику).'],
                 ]);
             }
             $purchase->save();
@@ -330,7 +358,9 @@ class PurchaseController extends Controller
                 }
             }
 
-            return response()->json($purchase->load('supplier', 'items.product'));
+            return response()->json(
+                $purchase->load('supplier', 'items.product')->setAttribute('promo_reset', $promoReset)
+            );
         });
     }
 
@@ -346,6 +376,12 @@ class PurchaseController extends Controller
         if ($this->hasActiveSupplierReturns($purchase)) {
             return response()->json([
                 'message' => 'Нельзя удалить закупку: по ней есть возврат поставщику. Сначала отмените возврат.',
+            ], 409);
+        }
+
+        if (! $this->fifo->purchaseItemsUntouched($purchase->items()->pluck('id'))) {
+            return response()->json([
+                'message' => 'Нельзя удалить закупку: товар из неё уже продан или списан.',
             ], 409);
         }
 
@@ -385,6 +421,8 @@ class PurchaseController extends Controller
                 ->where('trackable_id', $purchase->id)
                 ->delete();
 
+            $this->fifo->removePurchaseItems($purchase->items()->pluck('id'));
+
             // Позиции закупки — исторические строки; при soft-delete родителя
             // DB-уровневый ON DELETE CASCADE не срабатывает, чистим явно (как в update()).
             $purchase->items()->delete();
@@ -395,10 +433,49 @@ class PurchaseController extends Controller
         return response()->json(['message' => 'Purchase deleted successfully']);
     }
 
+    // Партия ФИФО по позиции закупки: количество в базовых единицах, цена —
+    // за базовую единицу (мешок 50 кг за 1000 → 20 за кг)
+    private function receiveBatch(Product $product, PurchaseItem $item, bool $isPackage, $at = null): void
+    {
+        $units    = $this->baseQuantity($product, (float) $item->quantity, $isPackage);
+        $unitCost = $units > 0 ? (float) $item->quantity * (float) $item->buy_price / $units : 0.0;
+
+        $this->fifo->receive($product, $units, $unitCost, $item->id, \App\Models\StockBatch::SOURCE_PURCHASE,
+            $at ? \Carbon\Carbon::parse($at) : null);
+    }
+
     // Себестоимость товара — по последней закупке. Раньше закупка её не
     // меняла: касса проверяла «ниже себестоимости» по старой цене, а прибыль
     // в отчётах считалась от неё же. Упаковка (рулон/мешок) пересчитывается
     // в цену базовой единицы (метр/кг).
+    /**
+     * Цена продажи из закупки. Закупка меняет только обычную цену (для
+     * упаковки — цену упаковки): цена со скидкой задаётся в карточке товара.
+     * Если после смены обычная цена стала не выше цены со скидкой, скидку
+     * сбрасываем — иначе «акция» оказалась бы дороже обычной цены. Названия
+     * таких товаров попадают в $promoReset, чтобы показать предупреждение.
+     */
+    private function salePriceUpdate(Product $product, array $itemData, bool $isPackage, array &$promoReset): array
+    {
+        if (! isset($itemData['sale_price'])) {
+            return [];
+        }
+
+        $price = (float) $itemData['sale_price'];
+
+        if ($isPackage) {
+            return ['package_price' => $price];
+        }
+
+        $update = ['price' => $price];
+        if ($product->sale_price !== null && (float) $product->sale_price >= $price) {
+            $update['sale_price'] = null;
+            $promoReset[] = $product->name;
+        }
+
+        return $update;
+    }
+
     private function latestCost(Product $product, float $buyPrice, bool $isPackage): array
     {
         if ($buyPrice <= 0) {
@@ -425,15 +502,17 @@ class PurchaseController extends Controller
 
     public function registerPayment(Request $request, Purchase $purchase)
     {
-        $data = $request->validate([
-            'amount' => 'required|numeric|min:0.01',
+        $validated = $data = $request->validate([
+            'amount'         => 'required|numeric|min:0.01',
+            'payment_method' => 'nullable|in:cash,bank_transfer,card',
         ]);
 
-        return DB::transaction(function () use ($data, $purchase) {
+        return DB::transaction(function () use ($data, $validated, $purchase) {
             // Проверка под блокировкой: двойное нажатие «Оплатить» иначе
             // проходило проверку остатка дважды и переплачивало поставщику
             $purchase  = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
-            $remaining = (float) $purchase->total_amount - (float) $purchase->paid_amount;
+            // Возврат поставщику уже уменьшил долг — его не оплачиваем
+            $remaining = $purchase->amountDue();
             if (round($data['amount'] * 100) > round($remaining * 100)) {
                 throw ValidationException::withMessages([
                     'amount' => ['Сумма больше остатка долга по закупке (' . round(max(0, $remaining), 2) . ' сом).'],
@@ -454,6 +533,7 @@ class PurchaseController extends Controller
                 'trackable_type' => Purchase::class,
                 'trackable_id'   => $purchase->id,
                 'description'    => "Доплата по закупке №{$purchase->id}",
+                'payment_method' => ($validated['payment_method'] ?? 'cash') === 'cash' ? 'cash' : 'bank',
             ]);
 
             return response()->json([

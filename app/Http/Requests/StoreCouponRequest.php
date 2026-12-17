@@ -11,6 +11,14 @@ class StoreCouponRequest extends FormRequest
         return true;
     }
 
+    // Код храним заглавными — тогда «abc» и «ABC» не станут двумя купонами
+    protected function prepareForValidation()
+    {
+        if ($this->has('code')) {
+            $this->merge(['code' => \App\Models\Coupon::normalizeCode($this->input('code'))]);
+        }
+    }
+
     public function rules()
     {
         return [

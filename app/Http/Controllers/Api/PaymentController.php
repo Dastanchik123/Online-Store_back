@@ -64,6 +64,10 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Order is already paid'], 400);
         }
 
+        if ($order->hasOpenDebt()) {
+            return response()->json(['message' => 'По заказу есть долг — оплату принимайте в разделе «Долги клиентов».'], 409);
+        }
+
         // QR-платёж (GoPay) проводит только банк — вручную такой «платёж»
         // выглядел бы как подтверждённая банком оплата без денег на счёте
         if (in_array($validated['payment_method'], Payment::BANK_METHODS, true)) {

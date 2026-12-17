@@ -3,10 +3,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Coupon extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'code',
@@ -26,6 +27,25 @@ class Coupon extends Model
         'usage_limit'      => 'integer',
         'used_count'       => 'integer',
     ];
+
+    /** Коды купонов храним заглавными: покупатели вводят и «qatest10», и «QATEST10». */
+    public static function normalizeCode(?string $code): string
+    {
+        return mb_strtoupper(trim((string) $code), 'UTF-8');
+    }
+
+    /**
+     * Найти купон по коду без учёта регистра. Сравнение через TextSearch:
+     * upper()/lower() в локали C базы не меняют регистр у кириллицы, а старые
+     * купоны могли быть заведены строчными буквами.
+     */
+    public function scopeWhereCode($query, ?string $code)
+    {
+        return $query->whereRaw(
+            \App\Support\TextSearch::column('code') . ' = ?',
+            [\App\Support\TextSearch::normalize((string) $code)]
+        );
+    }
 
     public function isValid()
     {

@@ -57,6 +57,32 @@ class MyDebtQrController extends Controller
         return response()->json($this->present($payment), 201);
     }
 
+    // QR на любую сумму в пределах всего долга покупателя: после подтверждения
+    // банка сумма сама распределяется на заказы, старые первыми
+    public function storeAll(Request $request)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.01',
+        ]);
+
+        try {
+            $payment = $this->debtPayments->createClientQr((int) $request->user()->id, (float) $validated['amount']);
+        } catch (PaymentProviderUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 503);
+        } catch (DebtPaymentException $e) {
+            // Текст сервиса про «примите наличные» — для сотрудника
+            if ($e->status() === 503) {
+                throw new DebtPaymentException('QR-оплата сейчас недоступна. Попробуйте позже или оплатите в магазине.', 503);
+            }
+            if ($e->status() === 422 && str_contains($e->getMessage(), 'только для долга по заказу')) {
+                throw new DebtPaymentException('Этот долг можно погасить только в магазине.');
+            }
+            throw $e;
+        }
+
+        return response()->json($this->present($payment), 201);
+    }
+
     // Опрос окна ожидания: только то, что уже известно системе
     public function show(Request $request, Payment $payment)
     {

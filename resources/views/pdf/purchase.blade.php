@@ -3,127 +3,148 @@
 <head>
     <meta charset="utf-8">
     <title>Приходная накладная №{{ $purchase->id }}</title>
+    @php
+        $money = fn ($v) => number_format((float) $v, 2, ',', ' ');
+        $qty = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, ',', ' '), '0'), ',');
+        $debt = max(0, (float) $purchase->total_amount - (float) $purchase->paid_amount);
+    @endphp
     <style>
         @page { margin: 1cm; }
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            font-size: 11px;
-            color: #333;
-            line-height: 1.4;
+            font-size: 9.5px;
+            color: #1f2937;
+            line-height: 1.15;
         }
-        .header-table { width: 100%; margin-bottom: 30px; border-bottom: 2px solid #444; padding-bottom: 10px; }
-        .company-info { font-size: 14px; font-weight: bold; color: #000; }
-        .document-title { font-size: 20px; font-weight: bold; text-align: right; text-transform: uppercase; color: #444; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 0; vertical-align: top; }
+        .right { text-align: right; }
+        .center { text-align: center; }
+        .nowrap { white-space: nowrap; }
+        .muted { color: #6b7280; }
 
-        .info-section { width: 100%; margin-bottom: 20px; }
-        .info-box { vertical-align: top; width: 50%; }
-        .info-label { color: #888; font-size: 9px; text-transform: uppercase; margin-bottom: 2px; }
-        .info-value { font-size: 12px; font-weight: bold; }
+        .accent { height: 4px; background: #1d4ed8; margin-bottom: 10px; }
+        .company { font-size: 15px; font-weight: bold; color: #111827; }
+        .title { font-size: 18px; font-weight: bold; color: #1d4ed8; text-align: right; }
+        .subtitle { text-align: right; margin-top: 2px; }
 
-        table.items-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        table.items-table th {
-            background-color: #f8f9fa;
-            border-bottom: 2px solid #dee2e6;
-            padding: 10px 5px;
-            text-align: left;
-            font-size: 10px;
+        .info { margin: 10px 0; background: #f3f4f6; }
+        .info td { padding: 6px 10px; }
+        .label { font-size: 7.5px; color: #6b7280; text-transform: uppercase; }
+        .value { font-size: 10.5px; font-weight: bold; margin-top: 1px; }
+
+        .items th {
+            background: #1d4ed8;
+            color: #fff;
+            font-size: 8px;
             text-transform: uppercase;
-            color: #666;
+            text-align: left;
+            padding: 5px;
         }
-        table.items-table td {
-            padding: 12px 5px;
-            border-bottom: 1px solid #eee;
-            vertical-align: middle;
-        }
-        .text-right { text-align: right; }
-        .total-section { margin-top: 30px; width: 300px; float: right; }
-        .total-row { padding: 5px 0; border-bottom: 1px solid #eee; }
-        .total-row.grand-total { border-bottom: none; font-size: 16px; font-weight: bold; color: #000; margin-top: 5px; }
+        .items td { padding: 2px 5px 3px; border-bottom: 1px solid #e5e7eb; }
+        .items tr { page-break-inside: avoid; }
+        .items tr.even td { background: #f9fafb; }
+        .items th.right { text-align: right; }
+        .items th.center { text-align: center; }
 
-        .footer { margin-top: 80px; font-size: 10px; border-top: 1px solid #eee; padding-top: 20px; }
-        .signature-line { display: inline-block; width: 200px; border-bottom: 1px solid #333; margin-right: 20px; }
-        .note { margin-top: 20px; padding: 10px; background: #fdfdfd; border-left: 3px solid #ccc; color: #666; font-style: italic; }
+        .closing { page-break-inside: avoid; margin-top: 8px; }
+        .totals { width: 42%; margin-left: 58%; }
+        .totals td { padding: 2px 5px; }
+        .totals .grand td {
+            background: #1d4ed8;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 5px;
+        }
+        .note { margin-top: 6px; }
+        .signs { margin-top: 18px; }
+        .signs td { vertical-align: bottom; }
+        .line { display: inline-block; width: 190px; border-bottom: 1px solid #6b7280; }
     </style>
 </head>
 <body>
-    <table class="header-table">
-        <tr>
-            <td class="company-info">
-                {{ mb_strtoupper($settings['site_name'] ?? 'Мой Магазин') }}<br>
-                <small style="font-weight: normal; font-size: 10px;">
-                    ИНН: {{ $settings['site_inn'] ?? '—' }} | {{ $settings['contact_address'] ?? '' }}
-                </small>
-            </td>
-            <td class="document-title">Приход №{{ $purchase->id }}</td>
-        </tr>
-    </table>
+    <div class="accent"></div>
 
-    <table class="info-section">
+    <table>
         <tr>
-            <td class="info-box">
-                <div class="info-label">Поставщик</div>
-                <div class="info-value">{{ $purchase->supplier->name }}</div>
+            <td>
+                <div class="company">{{ mb_strtoupper($settings['site_name'] ?? 'Мой Магазин') }}</div>
+                <div class="muted">ИНН: {{ $settings['site_inn'] ?? '—' }} · {{ $settings['contact_address'] ?? '' }}</div>
             </td>
-            <td class="info-box" style="text-align: right;">
-                <div class="info-label">Дата документа</div>
-                <div class="info-value">{{ $purchase->created_at->format('d.m.Y H:i') }}</div>
+            <td>
+                <div class="title">Приход № {{ $purchase->id }}</div>
+                <div class="subtitle muted">от {{ $purchase->created_at->format('d.m.Y H:i') }}</div>
             </td>
         </tr>
     </table>
 
-    <table class="items-table">
+    <table class="info">
+        <tr>
+            <td style="width: 60%;">
+                <div class="label">Поставщик</div>
+                <div class="value">{{ $purchase->supplier->name }}</div>
+            </td>
+            <td class="right">
+                <div class="label">Позиций</div>
+                <div class="value">{{ $purchase->items->count() }}</div>
+            </td>
+            <td class="right">
+                <div class="label">Сумма документа</div>
+                <div class="value nowrap">{{ $money($purchase->total_amount) }} сом</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="items">
         <thead>
             <tr>
-                <th width="40">№</th>
-                <th>Наименование товара</th>
-                <th width="100">Артикул</th>
-                <th width="60" class="text-right">Кол-во</th>
-                <th width="100" class="text-right">Цена</th>
-                <th width="100" class="text-right">Сумма</th>
+                <th style="width: 5%;" class="center">№</th>
+                <th style="width: 43%;">Наименование товара</th>
+                <th style="width: 17%;">Артикул</th>
+                <th style="width: 9%;" class="right">Кол-во</th>
+                <th style="width: 12%;" class="right">Цена</th>
+                <th style="width: 14%;" class="right">Сумма</th>
             </tr>
         </thead>
         <tbody>
-            @foreach($purchase->items as $index => $item)
-            <tr>
-                <td>{{ $index + 1 }}</td>
-                <td style="font-weight: bold;">{{ $item->product->name }}</td>
-                <td>{{ $item->product->sku }}</td>
-                <td class="text-right">{{ $item->quantity }}</td>
-                <td class="text-right">{{ number_format($item->buy_price, 2, '.', ' ') }}</td>
-                <td class="text-right">{{ number_format($item->total, 2, '.', ' ') }}</td>
+            @foreach($purchase->items as $item)
+            <tr class="{{ $loop->even ? 'even' : '' }}">
+                <td class="center muted">{{ $loop->iteration }}</td>
+                <td>{{ $item->product->name }}</td>
+                <td class="muted">{{ $item->product->sku }}</td>
+                <td class="right nowrap">{{ $qty($item->quantity) }}</td>
+                <td class="right nowrap">{{ $money($item->buy_price) }}</td>
+                <td class="right nowrap">{{ $money($item->total) }}</td>
             </tr>
             @endforeach
         </tbody>
     </table>
 
-    <div class="total-section">
-        <div class="total-row">
-            <span style="color: #888;">Промежуточный итог:</span>
-            <span style="float: right;">{{ number_format($purchase->total_amount, 2, '.', ' ') }}</span>
-        </div>
-        <div class="total-row">
-            <span style="color: #888;">Оплачено:</span>
-            <span style="float: right;">{{ number_format($purchase->paid_amount, 2, '.', ' ') }}</span>
-        </div>
-        <div class="total-row grand-total">
-            <span>ИТОГО К ПРИЕМКЕ:</span>
-            <span style="float: right;">{{ number_format($purchase->total_amount, 2, '.', ' ') }} с</span>
-        </div>
-    </div>
-
-    <div style="clear: both;"></div>
-
-    @if($purchase->notes)
-    <div class="note">
-        <strong>Комментарий:</strong> {{ $purchase->notes }}
-    </div>
-    @endif
-
-    <div class="footer">
-        <table width="100%">
+    <div class="closing">
+        <table class="totals">
             <tr>
-                <td>Ответственный: <span class="signature-line"></span></td>
-                <td class="text-right">М.П. <span class="signature-line"></span></td>
+                <td class="muted">Оплачено</td>
+                <td class="right nowrap">{{ $money($purchase->paid_amount) }}</td>
+            </tr>
+            <tr>
+                <td class="muted">Остаток к оплате</td>
+                <td class="right nowrap">{{ $money($debt) }}</td>
+            </tr>
+            <tr class="grand">
+                <td class="nowrap">ИТОГО</td>
+                <td class="right nowrap">{{ $money($purchase->total_amount) }} сом</td>
+            </tr>
+        </table>
+
+        @if($purchase->notes)
+        <div class="note muted">Комментарий: {{ $purchase->notes }}</div>
+        @endif
+
+        <table class="signs">
+            <tr>
+                <td>Ответственный: <span class="line"></span></td>
+                <td class="right">М.П. <span class="line"></span></td>
             </tr>
         </table>
     </div>

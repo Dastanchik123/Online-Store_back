@@ -35,6 +35,7 @@ class Order extends Model
         'shipping_cost',
         'discount',
         'manual_discount',
+        'items_discount',
         'coupon_id',
         'total',
         'currency',
@@ -57,6 +58,7 @@ class Order extends Model
         'shipping_cost' => 'decimal:2',
         'discount'        => 'decimal:2',
         'manual_discount' => 'decimal:2',
+        'items_discount'  => 'decimal:2',
         'total'           => 'decimal:2',
         'is_debt'         => 'boolean',
         'debt_due_date'   => 'date:Y-m-d',
@@ -121,12 +123,12 @@ class Order extends Model
 
     public function shippingAddress()
     {
-        return $this->belongsTo(Address::class, 'shipping_address_id');
+        return $this->belongsTo(Address::class, 'shipping_address_id')->withTrashed();
     }
 
     public function billingAddress()
     {
-        return $this->belongsTo(Address::class, 'billing_address_id');
+        return $this->belongsTo(Address::class, 'billing_address_id')->withTrashed();
     }
 
     public function items()
@@ -158,6 +160,12 @@ class Order extends Model
         return $paymentsQuery->where('status', 'completed')->whereIn('payment_method', Payment::BANK_METHODS);
     }
 
+    // Долг по заказу (продажа в долг): сколько внесено и сколько осталось
+    public function debt()
+    {
+        return $this->hasOne(CustomerDebt::class);
+    }
+
     public function reviews()
     {
         return $this->hasMany(Review::class);
@@ -168,6 +176,18 @@ class Order extends Model
      * одному последнему изменённому) — иначе откат одного платежа на
      * pending/failed мог оставить заказ формально "paid".
      */
+    /**
+     * Есть ли по заказу неполностью погашенный долг. Пока есть, заказ нельзя
+     * оплатить «как обычно» (QR, ручной платёж): клиент заплатил бы его
+     * целиком второй раз — долг при этом остался бы открытым.
+     */
+    public function hasOpenDebt(): bool
+    {
+        return CustomerDebt::where('order_id', $this->id)
+            ->whereIn('status', ['active', 'partial'])
+            ->exists();
+    }
+
     public function syncPaymentStatus(): void
     {
         $this->refresh();
@@ -186,6 +206,16 @@ class Order extends Model
             $status = 'failed';
         } else {
             $status = 'pending';
+        }
+
+        // Заказ, закрытый выплатами по долгу, не «разоплачивается»: эти деньги
+        // записаны на DebtPayment, а не на платежи заказа, и здесь их не видно
+        if (in_array($status, ['pending', 'failed', 'partial'], true)
+            && CustomerDebt::where('order_id', $this->id)->where('status', 'paid')->exists()) {
+            $status = 'paid';
+        } elseif (in_array($status, ['pending', 'failed'], true)
+            && CustomerDebt::where('order_id', $this->id)->where('status', 'partial')->exists()) {
+            $status = 'partial';
         }
 
         if ($this->payment_status !== $status) {

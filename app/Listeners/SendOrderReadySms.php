@@ -22,7 +22,7 @@ class SendOrderReadySms
     {
         $order = $event->order;
 
-        if (! $order->wasChanged('status')
+        if (! $event->statusChanged()
             || $order->status !== 'shipped'
             || $order->channel !== Order::CHANNEL_ONLINE) {
             return;

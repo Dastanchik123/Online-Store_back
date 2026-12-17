@@ -23,7 +23,8 @@ class StoreProductRequest extends FormRequest
             'purchase_price'    => 'nullable|numeric|min:0',
             'price'             => 'required|numeric|min:0',
             'sale_price'        => 'nullable|numeric|min:0|lt:price',
-            'stock_quantity'    => 'nullable|numeric|min:0',
+            // Остаток при создании не принимается: товар появляется с 0, а количество
+            // приходит только документами — закупкой или инвентаризацией
             'in_stock'          => 'boolean',
             'is_active'         => 'boolean',
             'is_hot'            => 'boolean',

@@ -117,6 +117,25 @@ class Product extends Model
         return in_array(mb_strtolower(trim((string) $this->unit), 'UTF-8'), ['', 'шт', 'шт.', 'pcs'], true);
     }
 
+    // Цена до скидки, если товар продан по цене со скидки из карточки.
+    // null — скидки нет: цена совпадает с обычной, продана упаковка (у неё
+    // нет цены со скидкой) или кассир сам поставил другую цену.
+    public function promoOriginalPrice(float $soldPrice, bool $isPackage = false): ?float
+    {
+        if ($isPackage || $this->sale_price === null) {
+            return null;
+        }
+
+        $regular = (float) $this->price;
+        $promo   = (float) $this->sale_price;
+
+        if ($promo <= 0 || $promo >= $regular || abs($soldPrice - $promo) > 0.01) {
+            return null;
+        }
+
+        return round($regular, 2);
+    }
+
     public function getDiscountPercentageAttribute()
     {
         if ($this->sale_price && $this->price > $this->sale_price) {

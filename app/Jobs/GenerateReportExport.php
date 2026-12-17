@@ -59,6 +59,11 @@ class GenerateReportExport implements ShouldQueue
                 'error'  => $e->getMessage(),
             ]);
             report($e);
+        } finally {
+            // productsPdf/debtsPdf ставят set_time_limit(120) — для веб-запроса.
+            // В постоянно работающем queue:work этот лимит остаётся на весь
+            // процесс, и через 120 секунд PHP убивает воркер. Снимаем его.
+            set_time_limit(0);
         }
     }
 }

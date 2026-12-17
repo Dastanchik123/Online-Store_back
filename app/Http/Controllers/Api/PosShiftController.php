@@ -197,6 +197,30 @@ class PosShiftController extends Controller
         ]);
     }
 
+    /**
+     * Принудительное закрытие чужой открытой смены администратором (право shifts.close).
+     * Без counted_cash смена закрывается «по учёту» — без расхождения.
+     */
+    public function adminClose(Request $request, PosShift $shift)
+    {
+        $validated = $request->validate([
+            'counted_cash' => 'nullable|numeric|min:0|max:99999999',
+            'reason'       => 'required|string|min:3|max:255',
+        ]);
+
+        if (! $shift->isOpen()) {
+            throw new PosShiftException('Смена уже закрыта.', 409, 'shift_closed');
+        }
+
+        $counted = isset($validated['counted_cash']) && $validated['counted_cash'] !== ''
+            ? (float) $validated['counted_cash']
+            : (float) $this->shifts->report($shift)['cash']['expected'];
+
+        $closed = $this->shifts->close($shift, $request->user(), $counted, trim($validated['reason']));
+
+        return response()->json(['shift' => $this->present($closed), 'report' => $closed->z_report]);
+    }
+
     // ---------------------------------------------------------------
 
     private function requireCurrent(Request $request): PosShift
@@ -223,6 +247,7 @@ class PosShiftController extends Controller
             'expected_cash'   => $shift->expected_cash,
             'counted_cash'    => $shift->counted_cash,
             'cash_difference' => $shift->cash_difference,
+            'admin_close'     => $shift->z_report['admin_close'] ?? null,
         ];
     }
 

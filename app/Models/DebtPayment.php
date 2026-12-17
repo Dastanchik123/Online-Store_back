@@ -13,7 +13,25 @@ class DebtPayment extends Model
         'customer_debt_id',
         'amount',
         'payment_method',
+        'received_by',
+        'operation_id',
+        'debt_total',
+        'remaining_after',
+        'client_remaining_after',
     ];
+
+    // Кто принял деньги — всегда подгружаем для истории оплат
+    protected $with = ['receiver'];
+
+    public function receiver()
+    {
+        return $this->belongsTo(User::class, 'received_by')->withTrashed()->select(['id', 'name']);
+    }
+
+    public function deletedByUser()
+    {
+        return $this->belongsTo(User::class, 'deleted_by')->withTrashed()->select(['id', 'name']);
+    }
 
     public function debt()
     {

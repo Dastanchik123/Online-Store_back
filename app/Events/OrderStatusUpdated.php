@@ -18,9 +18,20 @@ class OrderStatusUpdated implements ShouldBroadcastNow
 
     public Order $order;
 
-    public function __construct(Order $order)
+    // null — вызывающий не знает, менялся ли статус: тогда смотрим
+    // wasChanged('status') у модели (верно, если после смены статуса
+    // заказ больше не сохраняли)
+    private ?bool $statusChanged;
+
+    public function __construct(Order $order, ?bool $statusChanged = null)
     {
-        $this->order = $order;
+        $this->order         = $order;
+        $this->statusChanged = $statusChanged;
+    }
+
+    public function statusChanged(): bool
+    {
+        return $this->statusChanged ?? $this->order->wasChanged('status');
     }
 
     public function broadcastOn(): array

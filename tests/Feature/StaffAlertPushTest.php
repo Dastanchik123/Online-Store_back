@@ -15,7 +15,6 @@ use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -250,20 +249,6 @@ class StaffAlertPushTest extends TestCase
 
         $this->assertDatabaseMissing('push_tokens', ['token' => 'manager-phone']);
         $this->assertDatabaseHas('push_tokens', ['token' => 'admin-phone']);
-    }
-
-    public function test_password_reset_by_link_unlinks_phones()
-    {
-        $staff = $this->withPhone('manager', 'manager-phone');
-
-        $this->postJson('/api/reset-password', [
-            'email'                 => $staff->email,
-            'token'                 => Password::createToken($staff),
-            'password'              => 'new-secret-123',
-            'password_confirmation' => 'new-secret-123',
-        ])->assertOk();
-
-        $this->assertDatabaseMissing('push_tokens', ['token' => 'manager-phone']);
     }
 
     public function test_staff_test_command_dry_run_sends_nothing_and_real_run_targets_staff_only()

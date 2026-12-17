@@ -36,9 +36,6 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('throttle:5,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
-    // Сброс пароля сотрудникам по email (покупатели входят по SMS)
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
 
 // Вход покупателя по номеру телефона и коду из SMS. Лимиты на SMS (на номер
@@ -54,6 +51,14 @@ Route::post('/pos/staff-login', [\App\Http\Controllers\Api\PosStaffLoginControll
     ->middleware('throttle:10,1');
 
 Route::get('/ping', \App\Http\Controllers\Api\PingController::class);
+
+// Автообновление мобильного приложения — проверяют и до входа в аккаунт.
+// Свой счётчик: проверка идёт при каждом открытии, а телефоны в магазине
+// выходят с одного IP — общий лимит они отнимали бы у каталога
+Route::withoutMiddleware('throttle:api')->middleware('throttle:60,1,mobileupdate')->group(function () {
+    Route::post('/mobile/update', [\App\Http\Controllers\Api\MobileUpdateController::class, 'bundle']);
+    Route::get('/mobile/apk', [\App\Http\Controllers\Api\MobileUpdateController::class, 'apk']);
+});
 
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{category}', [CategoryController::class, 'show']);
@@ -136,6 +141,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Покупатель сам гасит свой долг по QR GoPay (принадлежность долга
     // проверяет контроллер). Выпуск QR и проверка статуса ходят в GoPay —
     // у них отдельные строгие лимиты
+    Route::post('/my-debts/qr', [\App\Http\Controllers\Api\MyDebtQrController::class, 'storeAll'])
+        ->middleware('throttle:10,1,debtqr');
     Route::post('/my-debts/{debt}/qr', [\App\Http\Controllers\Api\MyDebtQrController::class, 'store'])
         ->middleware('throttle:10,1,debtqr');
     Route::get('/my-debts/qr/{payment}', [\App\Http\Controllers\Api\MyDebtQrController::class, 'show']);
@@ -186,7 +193,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/reviews/{review}/approve', [ReviewController::class, 'approve']);
 
         Route::put('/orders/{order}', [OrderController::class, 'update']);
-        Route::post('/orders/{order}/return-items', [OrderController::class, 'returnItems']);
+        // Записать кассовую продажу на клиента (или вернуть «гостя») — деньги и склад не затрагиваются
+        Route::put('/orders/{order}/customer', [OrderController::class, 'setCustomer']);
+        // Idempotency-Key: повтор после обрыва связи не выдаст деньги дважды
+        Route::post('/orders/{order}/return-items', [OrderController::class, 'returnItems'])
+            ->middleware('idempotency');
 
         Route::middleware('superadmin')->group(function () {
             Route::get('/users/{user}/history', [\App\Http\Controllers\Api\UserController::class, 'history']);
@@ -232,6 +243,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('inventory/count/apply', [InventoryCountController::class, 'apply']);
 
             Route::get('stock-documents', [StockDocumentController::class, 'index']);
+
+            // Партии (ФИФО): отчёт по партиям и ввод начальных остатков
+            Route::get('inventory/batches', [\App\Http\Controllers\Api\StockBatchController::class, 'index']);
+            Route::get('inventory/opening-balance', [\App\Http\Controllers\Api\StockBatchController::class, 'openingIndex']);
+            Route::post('inventory/opening-balance', [\App\Http\Controllers\Api\StockBatchController::class, 'openingStore']);
         });
         Route::delete('/inventory/adjustments/{adjustment}', [InventoryController::class, 'destroy'])
             ->middleware('permission:inventory.delete')
@@ -246,6 +262,45 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('accounting/debts/{debt}/qr', [AccountingController::class, 'createDebtQr']);
             Route::get('accounting/debts/qr/{payment}', [AccountingController::class, 'debtQrStatus']);
             Route::post('accounting/debts/qr/{payment}/cancel', [AccountingController::class, 'cancelDebtQr']);
+            Route::get('accounting/debts/payments/{payment}/receipt', [AccountingController::class, 'debtPaymentReceipt']);
+
+            // Страница «Взыскание»: просрочка, журнал контактов, SMS-напоминания
+            Route::get('collector/debts', [\App\Http\Controllers\Api\CollectorController::class, 'index']);
+            // Клиенты: одна строка на должника, оплата общей суммой на его долги
+            Route::get('collector/clients', [\App\Http\Controllers\Api\CollectorController::class, 'clients']);
+            Route::post('collector/clients/{clientId}/qr', [\App\Http\Controllers\Api\CollectorController::class, 'clientQr'])
+                ->whereNumber('clientId');
+            Route::post('collector/clients/{clientId}/pay', [\App\Http\Controllers\Api\CollectorController::class, 'payClient'])
+                ->whereNumber('clientId')
+                ->middleware('idempotency');
+            Route::get('collector/clients/{clientId}/contacts', [\App\Http\Controllers\Api\CollectorController::class, 'clientContacts'])
+                ->whereNumber('clientId');
+            Route::post('collector/clients/{clientId}/contacts', [\App\Http\Controllers\Api\CollectorController::class, 'storeClientContact'])
+                ->whereNumber('clientId');
+            Route::post('collector/clients/{clientId}/due-date', [\App\Http\Controllers\Api\CollectorController::class, 'postponeClient'])
+                ->whereNumber('clientId');
+            Route::post('collector/clients/{clientId}/sms', [\App\Http\Controllers\Api\CollectorController::class, 'clientSms'])
+                ->whereNumber('clientId')
+                ->middleware('throttle:30,1,collectorsms');
+            Route::get('collector/export', [\App\Http\Controllers\Api\CollectorController::class, 'export']);
+            Route::get('collector/debts/{debt}/contacts', [\App\Http\Controllers\Api\CollectorController::class, 'contacts']);
+            Route::post('collector/debts/{debt}/contacts', [\App\Http\Controllers\Api\CollectorController::class, 'storeContact']);
+            Route::delete('collector/contacts/{contact}', [\App\Http\Controllers\Api\CollectorController::class, 'destroyContact']);
+            // SMS платные — отдельный лимит на пользователя
+            Route::post('collector/debts/{debt}/sms', [\App\Http\Controllers\Api\CollectorController::class, 'sms'])
+                ->middleware('throttle:30,1,collectorsms');
+            // Уведомление в приложении бесплатное, но тоже с лимитом от повторов
+            Route::post('collector/debts/{debt}/push', [\App\Http\Controllers\Api\CollectorController::class, 'push'])
+                ->middleware('throttle:30,1,collectorpush');
+            Route::post('collector/clients/{clientId}/push', [\App\Http\Controllers\Api\CollectorController::class, 'clientPush'])
+                ->whereNumber('clientId')
+                ->middleware('throttle:30,1,collectorpush');
+            Route::get('collector/clients/{clientId}/push-status', [\App\Http\Controllers\Api\CollectorController::class, 'pushStatus'])
+                ->whereNumber('clientId');
+            Route::get('collector/clients/{clientId}/reminder-text', [\App\Http\Controllers\Api\CollectorController::class, 'reminderText'])
+                ->whereNumber('clientId');
+            Route::post('collector/sms-bulk', [\App\Http\Controllers\Api\CollectorController::class, 'smsBulk'])
+                ->middleware('throttle:5,1,collectorsmsbulk');
         });
         // Удаление долга/платежа — деструктивная операция, требует отдельного
         // права, а не просто "просмотр" (debts.view). См. аудит удаления.
@@ -359,6 +414,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::middleware('superadmin')->group(function () {
             Route::get('/analytics/dashboard', [AnalyticsController::class, 'dashboard']);
+            Route::get('/analytics/invoices', [AnalyticsController::class, 'invoices']);
         });
 
         // Финансы: просмотр — по праву finances.view (роль manager и др.),
@@ -412,15 +468,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:pos.access,cashier.access')->group(function () {
         Route::post('/pos/sales', [\App\Http\Controllers\Api\PosController::class, 'store'])
             ->middleware('idempotency');
-        // Продажа с QR-частью ждёт подтверждения банка: статус, отмена, новый QR
+        // Продажа с QR-частью ждёт подтверждения банка: статус, отмена, новый
+        // QR или наличные вместо QR — всё на том же чеке
         Route::get('/pos/sales/{order}/status', [\App\Http\Controllers\Api\PosController::class, 'saleStatus']);
         Route::post('/pos/sales/{order}/cancel', [\App\Http\Controllers\Api\PosController::class, 'cancelSale']);
         Route::post('/pos/sales/{order}/qr', [\App\Http\Controllers\Api\PosController::class, 'regenerateSaleQr']);
+        Route::post('/pos/sales/{order}/cash', [\App\Http\Controllers\Api\PosController::class, 'payCash']);
         Route::get('/pos/products/search', [\App\Http\Controllers\Api\PosController::class, 'searchProducts']);
         Route::get('/pos/summary', [\App\Http\Controllers\Api\PosController::class, 'summary']);
         Route::get('/pos/staff', [\App\Http\Controllers\Api\PosController::class, 'getStaff']);
         Route::get('/pos/customers', [\App\Http\Controllers\Api\PosController::class, 'searchCustomers']);
         Route::post('/pos/customers', [\App\Http\Controllers\Api\PosController::class, 'createCustomer']);
+        Route::post('/pos/customers/{user}/photo', [\App\Http\Controllers\Api\PosController::class, 'setCustomerPhoto']);
         Route::get('/pos/products', [\App\Http\Controllers\Api\PosController::class, 'getAllProducts']);
         Route::post('/pos/scan-checkout', [\App\Http\Controllers\Api\PosController::class, 'scanCheckout']);
         // Отмены, очистки и отложенные чеки — касса пишет молча
@@ -446,4 +505,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pos/shifts/{shift}', [\App\Http\Controllers\Api\PosShiftController::class, 'show'])->whereNumber('shift');
         Route::get('/pos/cash-operations', [\App\Http\Controllers\Api\PosShiftController::class, 'cashOperations']);
     });
+    Route::post('/pos/shifts/{shift}/close', [\App\Http\Controllers\Api\PosShiftController::class, 'adminClose'])
+        ->whereNumber('shift')
+        ->middleware(['permission:shifts.close', 'idempotency']);
 });

@@ -7,6 +7,7 @@ use App\Models\FinancialTransaction;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Reports\ProfitReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,23 +16,67 @@ class AnalyticsController extends Controller
 {
     public function dashboard(Request $request)
     {
+        $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to'   => ['nullable', 'date', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])],
+        ], [
+            'date_to.after_or_equal' => 'Дата «до» раньше даты «от».',
+        ]);
+
         $period    = $request->get('period', 'month');
         $startDate = $this->getStartDate($period, $request);
-        $endDate   = $request->has('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
+        $endDate   = $request->filled('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
+        $report    = app(ProfitReport::class)->summary($startDate, $endDate);
 
         return response()->json([
-            'summary'             => $this->getSummaryData($startDate, $endDate),
+            'summary'             => $this->getSummaryData($report),
             'inventory'           => $this->getInventoryData(),
             'clients'             => $this->getClientData(),
-            'chart_data'          => $this->getChartData($startDate, $endDate),
+            'chart_data'          => $this->getChartData($startDate, $endDate, $report['by_day']),
             'recent_transactions' => FinancialTransaction::with('user')->latest()->limit(5)->get(),
+        ]);
+    }
+
+    // Отчёт «Прибыль по чекам»: валовая прибыль каждого проданного чека
+    // (P-… касса, S-… самообслуживание, ORD-… онлайн) тем же расчётом, что сводка
+    public function invoices(Request $request)
+    {
+        $validated = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to'   => ['nullable', 'date', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])],
+            'channel'   => 'nullable|in:' . implode(',', Order::CHANNELS),
+            'search'    => 'nullable|string|max:50',
+            'sort'      => 'nullable|in:date,profit_desc,profit_asc,revenue_desc',
+            'cost'      => 'nullable|in:missing',
+            'page'      => 'nullable|integer|min:1',
+            'per_page'  => 'nullable|integer|min:1|max:200',
+        ], [
+            'date_to.after_or_equal' => 'Дата «до» раньше даты «от».',
+        ]);
+
+        $period = $request->get('period', 'month');
+        $from   = $this->getStartDate($period, $request);
+        $to     = $request->filled('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
+
+        return response()->json(app(ProfitReport::class)->invoices(
+            $from,
+            $to,
+            $validated,
+            (int) ($validated['page'] ?? 1),
+            (int) ($validated['per_page'] ?? 25),
+        ) + [
+            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
         ]);
     }
 
     private function getStartDate($period, Request $request)
     {
-        if ($request->has('date_from')) {
+        // Страница шлёт обе даты, даже пустые
+        if ($request->filled('date_from')) {
             return Carbon::parse($request->date_from)->startOfDay();
+        }
+        if ($request->filled('date_to')) {
+            return Carbon::parse($request->date_to)->subMonth()->startOfDay();
         }
 
         switch ($period) {
@@ -42,100 +87,29 @@ class AnalyticsController extends Controller
         }
     }
 
-    private function getSummaryData($start, $end)
+    private function getSummaryData(array $report)
     {
-        
-        
-        $salesQuery = Order::where(function ($q) {
-            $q->where('payment_status', 'paid')
-                ->orWhereNotIn('status', ['pending', 'cancelled', 'failed']);
-        })->whereBetween('created_at', [$start, $end]);
-
-        $totalSales = $salesQuery->sum('total');
-
-        
-        $cogs = DB::table('order_items')
-            ->join('orders', 'order_items.order_id', '=', 'orders.id')
-            ->where(function ($q) {
-                $q->where('orders.payment_status', 'paid')
-                    ->orWhereNotIn('orders.status', ['pending', 'cancelled', 'failed']);
-            })
-            ->whereBetween('orders.created_at', [$start, $end])
-            ->sum(DB::raw('order_items.purchase_price * (order_items.quantity - order_items.refunded_quantity)'));
-
-        
-        $grossProfit = $totalSales - $cogs;
-
-        
-        
-        $refunds = FinancialTransaction::where('category', 'refund')
-            ->whereBetween('created_at', [$start, $end])
-            ->sum('amount');
-
-        $expenses = FinancialTransaction::where('type', 'expense')
-            ->where('category', '!=', 'refund')
-            ->whereBetween('created_at', [$start, $end])
-            ->sum('amount');
-
-        
-        
-        $otherIncome = FinancialTransaction::where('type', 'income')
-            ->whereNotIn('category', [
-                'sale',
-                'debt_payment',
-                'Продажа товаров (POS - Наличными)',
-                'Продажа товаров (POS - Перевод)',
-            ])
-            ->whereBetween('created_at', [$start, $end])
-            ->sum('amount');
-
-        $netProfit = $grossProfit - $expenses - $refunds + $otherIncome;
-
-        $expenseBreakdown = FinancialTransaction::where('type', 'expense')
-            ->whereBetween('created_at', [$start, $end])
-            ->select('category', DB::raw('SUM(amount) as total'))
-            ->groupBy('category')
-            ->get();
-
-        
-        
-        
-
-        
+        // Остатки кассы и банка — за всё время, по всем денежным операциям
         $ftIncomeCash = FinancialTransaction::where('type', 'income')->where('payment_method', 'cash')->sum('amount');
         $ftIncomeBank = FinancialTransaction::where('type', 'income')->where('payment_method', '!=', 'cash')->sum('amount');
 
-        
         $ftExpenseCash = FinancialTransaction::where('type', 'expense')->where('payment_method', 'cash')->sum('amount');
         $ftExpenseBank = FinancialTransaction::where('type', 'expense')->where('payment_method', '!=', 'cash')->sum('amount');
 
-        $totalCash = $ftIncomeCash - $ftExpenseCash;
-        $totalBank = $ftIncomeBank - $ftExpenseBank;
+        unset($report['by_day']);
 
-        
-        $paidRevenue = Order::where('payment_status', 'paid')
-            ->whereBetween('created_at', [$start, $end])
-            ->sum('total');
-
-        return [
-            'total_revenue'     => (float) $totalSales,
-            'sales_revenue'     => (float) $totalSales,
-            'paid_revenue'      => (float) $paidRevenue,
-            'gross_profit'      => (float) $grossProfit,
-            'net_profit'        => (float) $netProfit,
-            'cogs'              => (float) $cogs,
-            'expenses'          => (float) ($expenses + $refunds),
-            'other_income'      => (float) $otherIncome,
-            'expense_breakdown' => $expenseBreakdown,
-            'cash_balance'      => (float) $totalCash,
-            'bank_balance'      => (float) $totalBank,
+        return $report + [
+            'sales_revenue' => $report['total_revenue'],
+            'cash_balance'  => (float) ($ftIncomeCash - $ftExpenseCash),
+            'bank_balance'  => (float) ($ftIncomeBank - $ftExpenseBank),
         ];
     }
 
     private function getInventoryData()
     {
-        $totalValue      = Product::sum(DB::raw('stock_quantity * price'));
-        $totalCost       = Product::sum(DB::raw('stock_quantity * COALESCE(purchase_price, 0)'));
+        $stock           = \App\Support\StockValue::totals();
+        $totalValue      = $stock['market'];
+        $totalCost       = $stock['cost'];
         $lowStockCount   = Product::where('stock_quantity', '<=', 5)->count();
         $outOfStockCount = Product::where('stock_quantity', '<=', 0)->count();
 
@@ -160,20 +134,10 @@ class AnalyticsController extends Controller
         ];
     }
 
-    private function getChartData($start, $end)
+    private function getChartData($start, $end, array $salesByDay)
     {
         $chartData = [];
         $days      = $start->diffInDays($end) + 1;
-
-        
-        $salesByDay = Order::where(function ($q) {
-            $q->where('payment_status', 'paid')
-                ->orWhereNotIn('status', ['pending', 'cancelled', 'failed']);
-        })
-            ->whereBetween('created_at', [$start, $end])
-            ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(total) as total'))
-            ->groupBy('date')
-            ->pluck('total', 'date');
 
         for ($i = 0; $i < $days; $i++) {
             $d           = $start->copy()->addDays($i);

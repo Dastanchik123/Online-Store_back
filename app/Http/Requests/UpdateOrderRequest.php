@@ -15,7 +15,7 @@ class UpdateOrderRequest extends FormRequest
     {
         return [
             'status'         => 'sometimes|in:pending,processing,shipped,delivered,cancelled,refunded',
-            'payment_status' => 'sometimes|in:pending,paid,failed,refunded',
+            'payment_status' => 'sometimes|in:pending,paid,partial,failed,refunded',
             'payment_method' => 'nullable|string',
             'notes'          => 'nullable|string',
         ];

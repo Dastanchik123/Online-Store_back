@@ -82,7 +82,12 @@ class SelfServiceOrderService
                 }
                 $subtotal += $price * $qty;
 
-                $resolvedItems[] = ['product' => $product, 'quantity' => $qty, 'price' => $price];
+                $resolvedItems[] = [
+                    'product'        => $product,
+                    'quantity'       => $qty,
+                    'price'          => $price,
+                    'original_price' => $product->promoOriginalPrice($price),
+                ];
             }
 
             $terminalPrefix = $terminalId ?: 'SS1';
@@ -92,6 +97,10 @@ class SelfServiceOrderService
                 'staff_id'       => null,
                 'subtotal'       => $subtotal,
                 'discount'       => 0,
+                'items_discount' => round(array_sum(array_map(
+                    fn ($l) => $l['original_price'] !== null ? ($l['original_price'] - $l['price']) * $l['quantity'] : 0,
+                    $resolvedItems
+                )), 2),
                 'total'          => $subtotal,
                 'status'         => 'pending',
                 'payment_status' => 'pending',
@@ -133,6 +142,7 @@ class SelfServiceOrderService
                     'quantity'       => $line['quantity'],
                     'is_package'     => false,
                     'price'          => $line['price'],
+                    'original_price' => $line['original_price'],
                     'total'          => $line['price'] * $line['quantity'],
                 ]);
             }

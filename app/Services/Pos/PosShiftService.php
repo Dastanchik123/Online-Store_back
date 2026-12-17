@@ -164,13 +164,13 @@ class PosShiftService
      * Закрыть смену: пересчитанная кассиром сумма против учётной, Z-отчёт
      * сохраняется в смене и дальше не меняется.
      */
-    public function close(PosShift $shift, User $user, float $countedCash): PosShift
+    public function close(PosShift $shift, User $user, float $countedCash, ?string $adminReason = null): PosShift
     {
         if ($countedCash < 0) {
             throw new PosShiftException('Сумма не может быть отрицательной.');
         }
 
-        return DB::transaction(function () use ($shift, $user, $countedCash) {
+        return DB::transaction(function () use ($shift, $user, $countedCash, $adminReason) {
             $shift = PosShift::whereKey($shift->id)->lockForUpdate()->firstOrFail();
             if (! $shift->isOpen()) {
                 throw new PosShiftException('Смена уже закрыта.', 409, 'shift_closed');
@@ -189,6 +189,10 @@ class PosShiftService
             $report['cash']['difference'] = round($counted - $expected, 2);
             $report['closed_at']          = $closedAt->toIso8601String();
             $report['closed_by']          = $user->name;
+            if ($adminReason !== null) {
+                // Закрыта администратором с админки, а не кассиром на кассе
+                $report['admin_close'] = ['by' => $user->name, 'reason' => $adminReason];
+            }
 
             $shift->update([
                 'closed_at'         => $closedAt,

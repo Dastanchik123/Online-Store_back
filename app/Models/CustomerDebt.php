@@ -36,4 +36,16 @@ class CustomerDebt extends Model
     {
         return $this->hasMany(DebtPayment::class);
     }
+
+    // Удалённые оплаты — только для показа в истории (кто и когда удалил);
+    // в суммы и расчёты долга они не входят, поэтому отдельно от payments()
+    public function deletedPayments()
+    {
+        return $this->hasMany(DebtPayment::class)->onlyTrashed()->with('deletedByUser')->orderByDesc('deleted_at');
+    }
+
+    public function contacts()
+    {
+        return $this->hasMany(DebtContact::class);
+    }
 }

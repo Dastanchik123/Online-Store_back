@@ -32,9 +32,7 @@ class ReportExportService
         }
         if (! empty($params['search'])) {
             $search = $params['search'];
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%");
-            });
+            $query->whereIn('id', TextSearch::productIds((string) $search));
         }
 
         $products = $query->orderBy('name')->get();
@@ -48,7 +46,7 @@ class ReportExportService
         ini_set('memory_limit', '512M');
         set_time_limit(120);
 
-        $query = CustomerDebt::with(['user', 'order.items.product']);
+        $query = CustomerDebt::with('user:id,name,phone');
 
         if (! empty($params['status']) && $params['status'] !== 'all') {
             if ($params['status'] === 'active') {
@@ -58,51 +56,19 @@ class ReportExportService
             }
         }
 
-        if (! empty($params['search'])) {
-            $search = $params['search'];
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('user', function ($sq) use ($search) {
-                    $sq->where('name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
-                })->orWhere('order_id', 'like', "%{$search}%");
-            });
-        }
+        // Тот же поиск, что в списке «Долги клиентов»
+        DebtSearch::apply($query, $params['search'] ?? null);
 
-        $debts          = $query->get();
-        $isGrouped      = filter_var($params['isGrouped'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $expandedGroups = $params['expandedGroups'] ?? [];
+        // Одна строка на клиента: имя и общая сумма долга (см. DebtGrouping)
+        $clients = DebtGrouping::byClient($query->get());
 
         $data = [
-            'debts'          => $debts,
-            'isGrouped'      => $isGrouped,
-            'expandedGroups' => $expandedGroups,
-            'groupedDebts'   => [],
-            'title'          => 'БИЗНЕС-ОТЧЕТ: ДЕБИТОРСКАЯ ЗАДОЛЖЕННОСТЬ',
-            'date'           => date('d.m.Y H:i'),
-            'settings'       => $this->getReceiptSettings(),
+            'clients'  => $clients,
+            'total'    => array_sum(array_column($clients, 'remaining')),
+            'title'    => 'БИЗНЕС-ОТЧЕТ: ДЕБИТОРСКАЯ ЗАДОЛЖЕННОСТЬ',
+            'date'     => date('d.m.Y H:i'),
+            'settings' => $this->getReceiptSettings(),
         ];
-
-        if ($isGrouped) {
-            $grouped = [];
-            foreach ($debts as $debt) {
-                $userName = $debt->user->name ?? 'Гость';
-                $userId   = $debt->user_id ?? ('guest-' . $userName);
-                if (! isset($grouped[$userId])) {
-                    $grouped[$userId] = [
-                        'user'             => $debt->user,
-                        'debts'            => [],
-                        'total_amount'     => 0,
-                        'paid_amount'      => 0,
-                        'remaining_amount' => 0,
-                    ];
-                }
-                $grouped[$userId]['debts'][]           = $debt;
-                $grouped[$userId]['total_amount']     += $debt->total_amount;
-                $grouped[$userId]['paid_amount']      += $debt->paid_amount;
-                $grouped[$userId]['remaining_amount'] += $debt->remaining_amount;
-            }
-            $data['groupedDebts'] = $grouped;
-        }
 
         return Pdf::loadView('pdf.debts', $data)->output();
     }

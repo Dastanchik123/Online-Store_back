@@ -38,6 +38,8 @@ interface PaymentProviderInterface
     public const STATUS_PAID   = 'paid';
     public const STATUS_OPEN   = 'open';
     public const STATUS_CLOSED = 'closed';
+    // Банк отклонил оплату (в отличие от истёкшего или отменённого QR)
+    public const STATUS_DECLINED = 'declined';
 
     /**
      * Спросить у провайдера состояние платежа — для кнопки «Проверить оплату»,

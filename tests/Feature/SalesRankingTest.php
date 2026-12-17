@@ -94,7 +94,8 @@ class SalesRankingTest extends TestCase
             OrderItem::create([
                 'order_id' => $order->id, 'product_id' => $product->id, 'product_name' => $product->name, 'product_sku' => $product->sku,
                 'quantity' => $qty, 'refunded_quantity' => $refunded, 'price' => $total / $qty, 'total' => $total,
-                'purchase_price' => 40, 'unit' => 'шт', 'is_package' => false,
+                // Себестоимость строки по партиям: 40 за штуку
+                'purchase_price' => 40, 'cost_amount' => 40 * $qty, 'unit' => 'шт', 'is_package' => false,
             ]);
         }
 

@@ -21,7 +21,7 @@ class CouponController extends Controller
             'amount' => 'required|numeric',
         ]);
 
-        $coupon = Coupon::where('code', $request->code)->first();
+        $coupon = Coupon::whereCode($request->code)->first();
 
         if (! $coupon) {
             return response()->json(['message' => 'Купон не найден'], 404);

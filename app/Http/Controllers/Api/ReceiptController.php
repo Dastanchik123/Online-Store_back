@@ -45,6 +45,7 @@ class ReceiptController extends Controller
                     ? ($item->product?->package_unit ?? $item->product?->unit ?? 'шт')
                     : ($item->unit ?? $item->product?->unit ?? 'шт'),
                 'price'             => (float) $item->price,
+                'original_price'    => $item->original_price !== null ? (float) $item->original_price : null,
                 'total'             => (float) $item->total,
                 'refunded_quantity' => $refundedQty,
             ];
@@ -68,6 +69,7 @@ class ReceiptController extends Controller
             'items'          => $items,
             'subtotal'       => (float) $order->subtotal,
             'discount'       => (float) $order->discount,
+            'items_discount' => (float) $order->items_discount,
             'total'          => (float) $order->total,
             'refunded_total' => round($refunded, 2),
         ]);

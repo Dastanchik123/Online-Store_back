@@ -120,4 +120,42 @@ class HotGroupsAndReportsTest extends TestCase
         $this->assertStringContainsString('<t xml:space="preserve">00123</t>', $sheet);
         $this->assertStringContainsString('<v>390</v>', $sheet);
     }
+
+    /** Excel выгружает ровно то, что видно в списке «Товары» с теми же фильтрами. */
+    public function test_products_excel_matches_filtered_list()
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $paint = \App\Models\Category::factory()->create();
+        $other = \App\Models\Category::factory()->create();
+        Product::factory()->create(['name' => 'Цемент М500', 'sku' => 'C-1', 'category_id' => $paint->id]);
+        Product::factory()->create(['name' => 'Белый цемент', 'sku' => 'C-2', 'category_id' => $other->id]);
+        Product::factory()->create(['name' => 'Цемент скрытый', 'sku' => 'C-3', 'category_id' => $paint->id, 'is_active' => false]);
+        Product::factory()->create(['name' => 'Ёршик', 'sku' => 'E-4', 'category_id' => $paint->id]);
+
+        $cases = [
+            '',
+            "category_id={$paint->id}",
+            'is_active=true',
+            'is_active=false',
+            'search=' . urlencode(' цемент '),
+            'search=' . urlencode('ершик'),
+            'search=c-2',
+            "category_id={$paint->id}&is_active=true&search=" . urlencode('ЦЕМЕНТ'),
+        ];
+        $this->actingAs($admin);
+        foreach ($cases as $qs) {
+            $list = collect($this->getJson("/api/products?{$qs}&per_page=-1&fields=list&search_strict=1")->json('data'))->pluck('sku')->all();
+            $this->assertNotEmpty($list, $qs);
+
+            $tmp = tempnam(sys_get_temp_dir(), 'x');
+            file_put_contents($tmp, $this->get("/api/reports/products-excel?{$qs}")->assertOk()->getContent());
+            $zip = new \ZipArchive();
+            $zip->open($tmp);
+            preg_match_all('/>([CE]-\d)</', $zip->getFromName('xl/worksheets/sheet1.xml'), $m);
+            $zip->close();
+            @unlink($tmp);
+
+            $this->assertSame($list, $m[1], $qs);
+        }
+    }
 }

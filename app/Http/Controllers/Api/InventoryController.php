@@ -37,10 +37,9 @@ class InventoryController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->whereHas('product', function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
-            });
+            // Без учёта регистра и для кириллицы: обычный LIKE его различает
+            // и с опечатками: «сместитель» найдёт «Смеситель»
+            $query->whereIn('product_id', \App\Support\TextSearch::productIds((string) $search));
         }
 
         return $query->latest()->paginate(min(max((int) $request->get('per_page', 15), 1), 200));
@@ -55,7 +54,7 @@ class InventoryController extends Controller
         ]);
 
         return DB::transaction(function () use ($validated, $request) {
-            $product     = Product::findOrFail($validated['product_id']);
+            $product     = Product::whereKey($validated['product_id'])->lockForUpdate()->firstOrFail();
             $oldQuantity = $product->stock_quantity;
             $newQuantity = round((float) $validated['new_quantity'], 2);
             $difference  = round($newQuantity - $oldQuantity, 2);
@@ -87,6 +86,11 @@ class InventoryController extends Controller
                 'reference_type' => $document ? StockDocument::class : null,
                 'reference_id'   => $document?->id,
             ]);
+
+            // Недостача списывается из партий по ФИФО; излишек — остаток без партии
+            if ($difference < 0) {
+                app(\App\Services\Inventory\FifoCostService::class)->consume($product, abs($difference));
+            }
 
             $product->update([
                 'stock_quantity' => $newQuantity,

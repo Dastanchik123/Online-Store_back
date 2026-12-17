@@ -82,6 +82,14 @@ class PaymentSettlementService
                 return null;
             }
 
+            // QR на весь заказ пришёл, а по заказу уже открыт долг: считать его
+            // оплатой заказа нельзя — долг остался бы висеть
+            if ($order->hasOpenDebt()) {
+                $this->recordMoneyToRefund($order, $payment, 'по заказу открыт долг');
+
+                return null;
+            }
+
             match ($order->channel) {
                 Order::CHANNEL_SELF_SERVICE => $this->completeSelfService($order, $payment),
                 Order::CHANNEL_POS          => $this->completePos($order, $payment),
@@ -118,12 +126,28 @@ class PaymentSettlementService
      * Платёж закрыт без оплаты (истёк, отменён, отклонён банком). Заказ здесь
      * не трогаем: онлайн-покупатель может выпустить новый QR, а киоск и касса
      * сами отменяют заказ по своему сценарию.
+     *
+     * $reason (Payment::CLOSED_*) — чтобы касса отличила отказ банка от
+     * истёкшего QR.
      */
-    public function markClosed(string $providerPaymentId): void
+    public function markClosed(string $providerPaymentId, string $reason = Payment::CLOSED_OTHER): void
     {
-        Payment::where('transaction_id', $providerPaymentId)
-            ->whereIn('status', ['pending', 'processing'])
-            ->update(['status' => 'failed']);
+        DB::transaction(function () use ($providerPaymentId, $reason) {
+            $payment = Payment::where('transaction_id', $providerPaymentId)
+                ->whereIn('status', ['pending', 'processing'])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payment) {
+                return;
+            }
+
+            $details = json_decode((string) $payment->payment_details, true) ?: [];
+            $payment->update([
+                'status'          => 'failed',
+                'payment_details' => json_encode(array_merge($details, ['closed_reason' => $reason])),
+            ]);
+        });
     }
 
     // Деньги получены, но товар по ним не отдаётся: учитываем приход (касса
@@ -221,6 +245,9 @@ class PaymentSettlementService
             $baseQty = ($item->is_package && $product->package_size)
                 ? (float) $item->quantity * (float) $product->package_size
                 : (float) $item->quantity;
+
+            // Себестоимость — из партий по ФИФО, до уменьшения остатка
+            app(\App\Services\Inventory\FifoCostService::class)->consumeForItem($item, $product);
 
             $product->decrement('stock_quantity', $baseQty);
             $product->increment('sales_count', $baseQty);

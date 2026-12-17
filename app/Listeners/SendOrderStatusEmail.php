@@ -13,7 +13,7 @@ class SendOrderStatusEmail
         // изменение payment_status без смены status — см. OrderController,
         // PaymentController) — письмо про "статус изменился"
         // нужно только когда status реально поменялся.
-        if (! $event->order->wasChanged('status')) {
+        if (! $event->statusChanged()) {
             return;
         }
 

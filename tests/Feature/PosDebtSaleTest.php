@@ -225,7 +225,7 @@ class PosDebtSaleTest extends TestCase
         $this->assertEquals(500, (float) $debt->remaining_amount);
         $this->assertEquals('qr', $debt->payments()->first()->payment_method);
         $this->assertEquals(200, $this->sum('income', 'debt_payment'));
-        $this->assertEquals('pending', Order::first()->payment_status, 'Заказ не оплачен — остаток ещё в долге');
+        $this->assertEquals('partial', Order::first()->payment_status, 'Заказ оплачен частично — остаток ещё в долге');
         // Повтор вебхука ничего не задваивает
         $this->commit($payment->transaction_id, '200.00')->assertOk();
         $this->assertEquals(1, $debt->payments()->count());

@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\TextSearch;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
@@ -16,12 +17,12 @@ class UserController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            // ilike — регистронезависимый поиск на Postgres («иван» находит «Иван»)
-            $like = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->where(function ($q) use ($search, $like) {
-                $q->where('name', $like, "%{$search}%")
-                    ->orWhere('email', $like, "%{$search}%")
-                    ->orWhere('phone', $like, "%{$search}%");
+            // Без учёта регистра и для кириллицы («иван» находит «Иван»):
+            // ilike в локали C базы меняет регистр только у латиницы
+            $query->where(function ($q) use ($search) {
+                TextSearch::whereContains($q, 'name', $search);
+                TextSearch::orWhereContains($q, 'email', $search);
+                $q->orWhere('phone', 'like', "%{$search}%");
             });
         }
 
@@ -39,6 +40,11 @@ class UserController extends Controller
 
         // Покупатель без пароля входит по SMS — пароль случайный, его никто не знает
         $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password'] ?? \Illuminate\Support\Str::random(40));
+
+        if ($request->hasFile('avatar')) {
+            $validated['avatar_path'] = $request->file('avatar')->store('avatars', 'public');
+        }
+        unset($validated['avatar']);
 
         $user = User::create($validated);
 

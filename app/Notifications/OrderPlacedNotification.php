@@ -36,7 +36,7 @@ class OrderPlacedNotification extends Notification implements ShouldQueue
 
         return $mail
             ->line("Итого: {$order->total} ₸")
-            ->action('Отследить заказ', url('/order-tracking'))
+            ->action('Мои заказы', url('/profile/orders'))
             ->line("Введите номер заказа {$order->order_number} на странице отслеживания. Мы также сообщим вам, когда статус заказа изменится.");
     }
 }

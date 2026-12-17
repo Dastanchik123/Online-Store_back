@@ -4,14 +4,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\PhoneLoginService;
-use App\Services\Push\PushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    private const LOGIN_MAX_FAILS = 5;
+    private const LOGIN_LOCK_SECONDS = 900;
+
     
     public function register(Request $request)
     {
@@ -44,14 +46,29 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
+        // Блокировка подбора пароля: 5 неудач подряд для пары email + IP — вход закрыт на 15 минут.
+        // Сверх этого /login ограничен throttle:5,1 по IP (routes/api.php), так что менять email
+        // для обхода тоже нельзя быстрее 5 попыток в минуту.
+        $lockKey = 'login-fail:' . mb_strtolower($request->email) . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($lockKey, self::LOGIN_MAX_FAILS)) {
+            $seconds = RateLimiter::availableIn($lockKey);
+
+            return response()->json([
+                'message'     => 'Слишком много неудачных попыток входа. Повторите через ' . ceil($seconds / 60) . ' мин.',
+                'retry_after' => $seconds,
+            ], 429)->header('Retry-After', $seconds);
+        }
+
         $user = User::where('email', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            RateLimiter::hit($lockKey, self::LOGIN_LOCK_SECONDS);
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
 
+        RateLimiter::clear($lockKey);
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
@@ -127,50 +144,6 @@ class AuthController extends Controller
             'message' => 'Профиль обновлен',
             'user'    => $user,
         ]);
-    }
-
-    // Сброс пароля — только для сотрудников (role != user): покупатели входят
-    // по SMS-коду и пароля у них, по сути, нет. Ответ одинаковый независимо от
-    // того, нашёлся ли email, чтобы не раскрывать, кто есть в базе.
-    public function forgotPassword(Request $request)
-    {
-        $request->validate(['email' => 'required|email']);
-
-        $user = User::where('email', $request->email)->where('role', '!=', 'user')->first();
-
-        if ($user) {
-            Password::sendResetLink(['email' => $user->email]);
-        }
-
-        return response()->json(['message' => 'Если такой email есть у сотрудника, мы отправили на него ссылку для сброса пароля.']);
-    }
-
-    public function resetPassword(Request $request)
-    {
-        $validated = $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required|min:8|confirmed',
-            'token'    => 'required',
-        ]);
-
-        $user = User::where('email', $validated['email'])->where('role', '!=', 'user')->first();
-
-        if (! $user) {
-            throw ValidationException::withMessages(['email' => ['Пользователь не найден.']]);
-        }
-
-        $status = Password::reset($validated, function (User $user, string $password) {
-            $user->forceFill(['password' => Hash::make($password)])->save();
-            // Пароль узнали посторонние — закрываем все текущие сессии сотрудника
-            $user->tokens()->delete();
-            app(PushNotificationService::class)->forgetUserDevices($user->id);
-        });
-
-        if ($status !== Password::PASSWORD_RESET) {
-            return response()->json(['message' => __($status)], 400);
-        }
-
-        return response()->json(['message' => 'Пароль успешно изменён.']);
     }
 
     // Непогашенные долги покупателя для профиля. Отменённые долги не

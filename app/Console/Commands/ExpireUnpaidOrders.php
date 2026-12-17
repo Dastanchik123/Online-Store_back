@@ -54,6 +54,9 @@ class ExpireUnpaidOrders extends Command
             ->where('payment_status', 'pending')
             ->where('created_at', '<', now()->subMinutes($ttl))
             ->whereDoesntHave('payments', fn ($q) => $q->where('status', 'completed'))
+            // Заказ в долг ждёт не QR, а выплат по долгу — отмена потеряла бы и уже внесённое
+            ->whereNotIn('id', \App\Models\CustomerDebt::whereIn('status', ['active', 'partial'])
+                ->whereNotNull('order_id')->select('order_id'))
             ->get();
 
         foreach ($online as $order) {
@@ -88,6 +91,9 @@ class ExpireUnpaidOrders extends Command
             ->where('status', 'pending')
             ->where('payment_status', 'pending')
             ->where('created_at', '<', now()->subMinutes(self::POS_PENDING_MINUTES))
+            // Кассир перевыпускает QR на тот же чек: пока последний свежий,
+            // покупатель ещё платит
+            ->whereDoesntHave('payments', fn ($q) => $q->where('created_at', '>=', now()->subMinutes(self::POS_PENDING_MINUTES)))
             ->get();
 
         foreach ($pos as $order) {

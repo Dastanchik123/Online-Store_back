@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Services\AiService;
 use App\Services\ImageSearch\ImageSearchService;
+use App\Support\TextSearch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -126,57 +127,18 @@ class ProductController extends Controller
         }
 
         $isSearching = false;
-        // ilike — только Postgres; на sqlite/mysql (тесты, песочница) — like
-        $likeOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
         if ($request->filled('search') && $request->boolean('search_strict')) {
             // Строгий поиск (админ-список): только вхождение подстроки в
             // название или артикул без учёта регистра — никаких «похожих»
-            // товаров по триграммам и поиска по описанию
+            // товаров и поиска по описанию
             $search = trim($request->search);
-            $query->where(function ($q) use ($search, $likeOp) {
-                $q->where('name', $likeOp, "%{$search}%")
-                    ->orWhere('sku', $likeOp, "%{$search}%");
-            });
-        } elseif ($request->filled('search') && DB::connection()->getDriverName() !== 'pgsql') {
-            // Не Postgres: нет similarity/levenshtein — простой поиск подстрокой
-            $search      = trim($request->search);
-            $isSearching = true;
-            $query->where(function ($q) use ($search, $likeOp) {
-                $q->where('name', $likeOp, "%{$search}%")
-                    ->orWhere('sku', $likeOp, "%{$search}%")
-                    ->orWhere('description', $likeOp, "%{$search}%");
-            });
+            // Если точных совпадений нет — показываем близкие по названию
+            $query->whereIn('id', TextSearch::productIds($search));
         } elseif ($request->filled('search')) {
             $search      = trim($request->search);
             $isSearching = true;
-
-            $hasDirectMatch = (clone $query)->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('sku', 'ilike', "%{$search}%")
-                    ->orWhere('description', 'ilike', "%{$search}%");
-            })->exists();
-
-            $relevance = 'GREATEST(similarity(name, ?), word_similarity(?, name))';
-
-            if ($hasDirectMatch) {
-                // Точные/подстрочные совпадения — им отдаём приоритет
-                $query->where(function ($q) use ($search) {
-                    $q->where('name', 'ilike', "%{$search}%")
-                        ->orWhere('sku', 'ilike', "%{$search}%")
-                        ->orWhere('description', 'ilike', "%{$search}%");
-                })->orderByRaw("{$relevance} desc", [$search, $search]);
-            } else {
-                // Прямых совпадений нет (например, опечатка) — тихо подставляем
-                // ближайшие по написанию товары без отдельного "возможно, вы имели в виду".
-                // Триграммы используем для отбора кандидатов, а финальный порядок —
-                // по расстоянию Левенштейна до ближайшего слова в названии: оно
-                // точнее отражает "похожесть по опечатке", чем чистое сходство триграмм.
-                $wordDistance = '(SELECT MIN(levenshtein(lower(w), lower(?))) FROM unnest(string_to_array(name, \' \')) AS w)';
-
-                $query->whereRaw("{$relevance} >= 0.25", [$search, $search])
-                    ->orderByRaw("{$wordDistance} asc", [$search]);
-            }
+            $this->applyCatalogSearch($query, $search);
         }
 
         if ($request->has('min_price')) {
@@ -544,9 +506,9 @@ class ProductController extends Controller
 
         if (!empty($item['extracted_text'])) {
             $text = trim($item['extracted_text']);
-            $textOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $byText = (clone $base)->where(function ($q) use ($text, $textOp) {
-                $q->where('name', $textOp, "%{$text}%")->orWhere('sku', $textOp, "%{$text}%");
+            $byText = (clone $base)->where(function ($q) use ($text) {
+                TextSearch::whereContains($q, 'name', $text);
+                TextSearch::orWhereContains($q, 'sku', $text);
             })->with('category:id,name')->limit($limit)->get();
             if ($byText->isNotEmpty()) {
                 return $byText->values();
@@ -558,16 +520,23 @@ class ProductController extends Controller
             return collect();
         }
 
+        // Триграммы находят только латиницу (локаль C базы), поэтому к ним
+        // добавляются совпадения по словам с опечатками из TextSearch
+        $isPg  = DB::connection()->getDriverName() === 'pgsql';
+        $names = (clone $base)->pluck('name', 'id')->all();
         $relevance = 'GREATEST(similarity(name, ?), word_similarity(?, name))';
         $ids = collect();
         foreach ($queries as $search) {
-            $ids = $ids->merge(
-                (clone $base)
-                    ->whereRaw("{$relevance} >= 0.2", [$search, $search])
-                    ->orderByRaw("{$relevance} desc", [$search, $search])
-                    ->limit($limit)
-                    ->pluck('id')
-            );
+            $ids = $ids->merge(TextSearch::fuzzyRank($names, $search, $limit));
+            if ($isPg) {
+                $ids = $ids->merge(
+                    (clone $base)
+                        ->whereRaw("{$relevance} >= 0.2", [$search, $search])
+                        ->orderByRaw("{$relevance} desc", [$search, $search])
+                        ->limit($limit)
+                        ->pluck('id')
+                );
+            }
         }
 
         $uniqueIds = $ids->unique()->take($limit)->values();
@@ -578,5 +547,41 @@ class ProductController extends Controller
         $products = Product::whereIn('id', $uniqueIds)->with('category:id,name')->get();
         return $uniqueIds->map(fn ($id) => $products->firstWhere('id', $id))->filter()->values();
     }
-}
 
+    /**
+     * Поиск в каталоге: сначала вхождение текста в название, артикул или
+     * описание (без учёта регистра, ё = е). Если такого нет — скорее всего
+     * опечатка: тихо показываем товары с ближайшими по написанию словами.
+     * Регистр и опечатки считаются в App\Support\TextSearch, а не через
+     * ilike/pg_trgm: в локали C базы они не работают с кириллицей.
+     */
+    private function applyCatalogSearch($query, string $search): void
+    {
+        $direct = function ($q) use ($search) {
+            TextSearch::whereContains($q, 'name', $search);
+            TextSearch::orWhereContains($q, 'sku', $search);
+            TextSearch::orWhereContains($q, 'description', $search);
+        };
+
+        if ((clone $query)->where($direct)->exists()) {
+            $needle = TextSearch::normalize($search);
+            $name   = TextSearch::column('name');
+            // Выше — где название начинается с запроса, потом где запрос в
+            // названии, потом совпадение только в артикуле/описании
+            $query->where($direct)->orderByRaw(
+                "CASE WHEN {$name} LIKE ? THEN 0 WHEN {$name} LIKE ? THEN 1 ELSE 2 END",
+                [$needle . '%', '%' . $needle . '%']
+            );
+
+            return;
+        }
+
+        $ids = TextSearch::fuzzyRank((clone $query)->reorder()->pluck('name', 'id')->all(), $search);
+        if (! $ids) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+        TextSearch::orderByIds($query->whereIn('id', $ids), $ids);
+    }
+}

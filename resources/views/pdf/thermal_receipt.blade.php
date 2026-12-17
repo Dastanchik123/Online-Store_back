@@ -156,6 +156,12 @@
                 <td class="right">{{ number_format($item->price, 0, '.', ' ') }}</td>
                 <td class="right">{{ number_format($item->total, 0, '.', ' ') }}</td>
             </tr>
+            @if($item->original_price !== null && (float) $item->original_price > (float) $item->price)
+            <tr>
+                <td colspan="4" style="font-size: 11px;">скидка (было {{ number_format($item->original_price, 0, '.', ' ') }})</td>
+                <td class="right" style="font-size: 11px;">-{{ number_format(((float) $item->original_price - (float) $item->price) * (float) $item->quantity, 2, '.', ',') }}</td>
+            </tr>
+            @endif
             @endforeach
         </tbody>
     </table>
@@ -168,6 +174,12 @@
         $change = (float) ($order->change_amount ?? 0);
     @endphp
     <table class="summary-table">
+        @if($order->items_discount > 0)
+        <tr>
+            <td>Скидка на товары</td>
+            <td class="right">-{{ number_format($order->items_discount, 2, '.', ',') }}</td>
+        </tr>
+        @endif
         @if($order->discount > 0)
         <tr>
             <td>Скидка</td>

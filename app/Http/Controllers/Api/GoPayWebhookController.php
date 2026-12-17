@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Payment;
 use App\Services\Payments\GoPayClient;
 use App\Services\Payments\PaymentSettlementService;
 use Illuminate\Http\Request;
@@ -23,7 +24,11 @@ use Illuminate\Support\Facades\Log;
  */
 class GoPayWebhookController extends Controller
 {
-    private const CLOSED_EVENTS = ['payment.failed', 'payment.expired', 'payment.cancelled'];
+    private const CLOSED_EVENTS = [
+        'payment.failed'    => Payment::CLOSED_DECLINED,
+        'payment.expired'   => Payment::CLOSED_EXPIRED,
+        'payment.cancelled' => Payment::CLOSED_OTHER,
+    ];
 
     public function __construct(private PaymentSettlementService $settlement)
     {
@@ -63,8 +68,8 @@ class GoPayWebhookController extends Controller
         if ($event === 'payment.committed' && $paymentId) {
             $amount = isset($data['amount']) ? (string) $data['amount'] : null;
             $this->settlement->settleCommitted($paymentId, $amount);
-        } elseif (in_array($event, self::CLOSED_EVENTS, true) && $paymentId) {
-            $this->settlement->markClosed($paymentId);
+        } elseif (isset(self::CLOSED_EVENTS[$event]) && $paymentId) {
+            $this->settlement->markClosed($paymentId, self::CLOSED_EVENTS[$event]);
         }
 
         // test.ping, receipt.sent и прочие события — просто подтверждаем

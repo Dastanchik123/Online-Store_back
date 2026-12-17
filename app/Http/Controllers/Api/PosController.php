@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 
+use App\Support\TextSearch;
 use App\Exceptions\OrderStateException;
 use App\Exceptions\PaymentProviderUnavailableException;
 use App\Http\Controllers\Controller;
@@ -162,6 +163,32 @@ class PosController extends Controller
         return response()->json($this->presentSale($order->fresh(['items.product', 'user']), $payment));
     }
 
+    // Вместо QR покупатель платит наличными — тем же чеком
+    public function payCash(Request $request, Order $order)
+    {
+        $this->authorizeSale($request, $order);
+
+        // Сколько дал покупатель; пусто — ровно к оплате
+        $validated = $request->validate(['cash_amount' => 'nullable|numeric|min:0|max:99999999']);
+
+        $shift = app(\App\Services\Pos\PosShiftService::class)->fromRequest($request);
+
+        try {
+            $order = $this->sales->payWithCash(
+                $order,
+                $request->user(),
+                isset($validated['cash_amount']) ? (float) $validated['cash_amount'] : null,
+                $shift?->id
+            );
+        } catch (OrderStateException $e) {
+            return response()->json(['message' => $e->getMessage(), 'order' => $this->presentSale($order->fresh(['items.product', 'user']), null)], 409);
+        } catch (PaymentProviderUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 503);
+        }
+
+        return response()->json($this->presentSale($order->load(['items.product', 'user']), null));
+    }
+
     // Заказ кассы + данные QR для экрана оплаты (qr_value, expires_at)
     private function presentSale(Order $order, $payment): array
     {
@@ -175,6 +202,8 @@ class PosController extends Controller
                 ['id' => $payment->id, 'amount' => (float) $payment->amount]
             )
             : null;
+        // Чек ждёт оплату, а QR уже не действует: declined | expired | closed
+        $data['qr_closed_reason'] = $payment ? null : $this->sales->qrClosedReason($order);
 
         return $data;
     }
@@ -197,33 +226,38 @@ class PosController extends Controller
 
         $query = Product::where('is_active', true);
 
+        // Короткий артикул кассира = ID товара: чисто цифровой запрос ищет ещё и по нему.
+        $idMatch = ctype_digit($search) && strlen($search) <= 9 ? (int) $search : null;
+
         // На кассе критично не промахнуться по опечатке кассира — та же логика
         // нечёткого поиска (триграммы + Левенштейн), что и в каталоге
         // (ProductController::buildIndexPayload), доступна только на Postgres
         // (pg_trgm/fuzzystrmatch). В тестах/sqlite падаем обратно на LIKE.
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            $hasDirectMatch = (clone $query)->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('sku', 'ilike', "%{$search}%");
-            })->exists();
+        // Точное совпадение артикула (ID) или sku/штрихкода — всегда первым
+        // (этот orderBy добавляется раньше остальных).
+        $query->orderByRaw('CASE WHEN id = ? OR sku = ? THEN 0 ELSE 1 END', [$idMatch ?? 0, $search]);
 
-            if ($hasDirectMatch) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('name', 'ilike', "%{$search}%")
-                        ->orWhere('sku', 'ilike', "%{$search}%");
-                })->orderByRaw('GREATEST(similarity(name, ?), word_similarity(?, name)) desc', [$search, $search]);
-            } else {
-                $query->whereRaw('GREATEST(similarity(name, ?), word_similarity(?, name)) >= 0.25', [$search, $search])
-                    ->orderByRaw(
-                        '(SELECT MIN(levenshtein(lower(w), lower(?))) FROM unnest(string_to_array(name, \' \')) AS w) asc',
-                        [$search]
-                    );
+        // Регистр и опечатки — через TextSearch: ilike и pg_trgm в локали C
+        // базы не работают с кириллицей («клей» не находил «Клей»)
+        $direct = function ($q) use ($search, $idMatch) {
+            TextSearch::whereContains($q, 'name', $search);
+            TextSearch::orWhereContains($q, 'sku', $search);
+            if ($idMatch !== null) {
+                $q->orWhere('id', $idMatch);
             }
+        };
+
+        if ((clone $query)->where($direct)->exists()) {
+            $needle = TextSearch::normalize($search);
+            $name   = TextSearch::column('name');
+            $query->where($direct)
+                ->orderByRaw("CASE WHEN {$name} LIKE ? THEN 0 ELSE 1 END", [$needle . '%']);
         } else {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
-            });
+            $ids = TextSearch::fuzzyRank((clone $query)->reorder()->pluck('name', 'id')->all(), $search, 10);
+            if (! $ids) {
+                return response()->json([]);
+            }
+            TextSearch::orderByIds($query->whereIn('id', $ids), $ids);
         }
 
         return response()->json($query->limit(10)->get());
@@ -254,23 +288,22 @@ class PosController extends Controller
             return response()->json(['data' => []]);
         }
 
-        $like = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
         // Номер хранится как +996XXXXXXXXX, а кассир вводит как привык:
         // «0555 12 34», «555-123» — ищем по цифрам без ведущего 0/996
         $digits = preg_replace('/^(996|0)/', '', preg_replace('/\D+/', '', $search));
 
         $customers = \App\Models\User::where('role', 'user')
-            ->where(function ($q) use ($search, $like, $digits) {
-                $q->where('name', $like, "%{$search}%")
-                    ->orWhere('email', $like, "%{$search}%")
-                    ->orWhere('phone', $like, "%{$search}%");
+            ->where(function ($q) use ($search, $digits) {
+                TextSearch::whereContains($q, 'name', $search);
+                TextSearch::orWhereContains($q, 'email', $search);
+                $q->orWhere('phone', 'like', "%{$search}%");
                 if (strlen($digits) >= 3) {
                     $q->orWhere('phone', 'like', "%{$digits}%");
                 }
             })
             ->orderBy('name')
             ->limit(20)
-            ->get(['id', 'uuid', 'name', 'phone', 'email']);
+            ->get(['id', 'uuid', 'name', 'phone', 'email', 'avatar_path']);
 
         return response()->json(['data' => $customers]);
     }
@@ -283,6 +316,8 @@ class PosController extends Controller
         $validated = $request->validate([
             'name'  => 'required|string|max:255',
             'phone' => 'required|string|max:32',
+            // Фото должника: снимок с камеры или загруженный файл
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         $phone = \App\Support\Phone::normalize($validated['phone']);
@@ -302,7 +337,12 @@ class PosController extends Controller
                 ], 422);
             }
 
-            return response()->json(['customer' => $existing->only(['id', 'uuid', 'name', 'phone', 'email']), 'existing' => true]);
+            // Чужое фото молча не затираем: только если у клиента его ещё нет
+            if ($request->hasFile('photo') && ! $existing->avatar_path) {
+                $existing->update(['avatar_path' => $request->file('photo')->store('avatars', 'public')]);
+            }
+
+            return response()->json(['customer' => $existing->only(['id', 'uuid', 'name', 'phone', 'email', 'avatar_path', 'avatar_url']), 'existing' => true]);
         }
 
         $customer = \App\Models\User::create([
@@ -310,9 +350,29 @@ class PosController extends Controller
             'phone'    => $phone,
             'role'     => 'user',
             'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(40)),
+            'avatar_path' => $request->hasFile('photo') ? $request->file('photo')->store('avatars', 'public') : null,
         ]);
 
-        return response()->json(['customer' => $customer->only(['id', 'uuid', 'name', 'phone', 'email']), 'existing' => false], 201);
+        return response()->json(['customer' => $customer->only(['id', 'uuid', 'name', 'phone', 'email', 'avatar_path', 'avatar_url']), 'existing' => false], 201);
+    }
+
+    // Фото клиента (должника) с кассы: добавить или заменить. Кассир не имеет
+    // прав на /users, поэтому отдельный маршрут — и только для покупателей.
+    public function setCustomerPhoto(Request $request, \App\Models\User $user)
+    {
+        if ($user->trashed() || $user->role !== 'user') {
+            return response()->json(['message' => 'Фото можно добавить только покупателю.'], 422);
+        }
+
+        $request->validate(['photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:10240']);
+
+        $old = $user->avatar_path;
+        $user->update(['avatar_path' => $request->file('photo')->store('avatars', 'public')]);
+        if ($old) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+        }
+
+        return response()->json(['customer' => $user->only(['id', 'uuid', 'name', 'phone', 'email', 'avatar_path', 'avatar_url'])]);
     }
 
     // Покупатель собрал корзину сканером на /tsd и получил QR (см.

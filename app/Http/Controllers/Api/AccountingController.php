@@ -10,6 +10,9 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Services\Debts\DebtPaymentService;
+use App\Services\Debts\DebtReceipt;
+use App\Services\Reports\ProfitReport;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +24,7 @@ class AccountingController extends Controller
 
     public function debts(Request $request)
     {
-        $query = CustomerDebt::with(['user', 'order.items.product', 'payments']);
+        $query = CustomerDebt::with(['user', 'order.items.product', 'payments', 'deletedPayments']);
 
         if ($request->filled('status')) {
             if ($request->status === 'active') {
@@ -31,24 +34,7 @@ class AccountingController extends Controller
             }
         }
 
-        if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function ($q) use ($search) {
-
-                $q->whereHas('user', function ($uq) use ($search) {
-                    $uq->where('name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
-                });
-
-                if (is_numeric($search)) {
-                    $q->orWhere('order_id', $search)
-                        ->orWhere('id', $search);
-                } else {
-                    $q->orWhere('order_id', 'like', "%{$search}%");
-                }
-            });
-        }
+        \App\Support\DebtSearch::apply($query, $request->search);
 
         return $query->latest()->paginate(min(max((int) $request->get('per_page', 15), 1), 200));
     }
@@ -68,7 +54,7 @@ class AccountingController extends Controller
 
         $debt = $this->debtPayments->payCash($debt, (float) $validated['amount'], auth()->id());
 
-        return response()->json($debt->load('payments', 'user', 'order'));
+        return response()->json($debt->load('payments', 'deletedPayments', 'user', 'order'));
     }
 
     // Безнал: QR GoPay на сумму выплаты. В долг записывается только после
@@ -121,8 +107,16 @@ class AccountingController extends Controller
             'amount'     => (float) $payment->amount,
             'qr_value'   => $details['qr_value'] ?? null,
             'expires_at' => $details['expires_at'] ?? null,
-            'debt'       => CustomerDebt::with('payments', 'user', 'order')->find($payment->customer_debt_id),
+            'debt'       => CustomerDebt::with('payments', 'deletedPayments', 'user', 'order')->find($payment->customer_debt_id),
+            // Есть только у проведённой оплаты
+            'receipt_payment_id' => DebtPayment::where('operation_id', DebtPaymentService::qrOperation($payment))->min('id'),
         ];
+    }
+
+    // Квитанция об оплате долга: по любой выплате оплаты — вся оплата целиком
+    public function debtPaymentReceipt(DebtPayment $payment, DebtReceipt $receipt)
+    {
+        return response()->json($receipt->forPayment($payment));
     }
 
     public function deleteDebtPayment(DebtPayment $payment)
@@ -157,8 +151,10 @@ class AccountingController extends Controller
 
             if ($debt->order_id) {
                 $order = $debt->order;
-                if ($order->payment_status === 'paid' && $debt->remaining_amount > 0) {
-                    $order->update(['payment_status' => 'pending']);
+                // Удалили выплату: заказ снова «частично» (остались другие
+                // выплаты) или «не оплачен»
+                if (in_array($order->payment_status, ['paid', 'partial'], true) && $debt->remaining_amount > 0) {
+                    $order->update(['payment_status' => $debt->paid_amount > 0 ? 'partial' : 'pending']);
                 }
             }
 
@@ -166,11 +162,12 @@ class AccountingController extends Controller
                 ->where('trackable_id', $payment->id)
                 ->delete();
 
+            $payment->forceFill(['deleted_by' => auth()->id()])->save();
             $payment->delete();
 
             return response()->json([
                 'message' => 'Payment deleted and debt reverted',
-                'debt'    => $debt->load('payments', 'user', 'order'),
+                'debt'    => $debt->load('payments', 'deletedPayments', 'user', 'order'),
             ]);
         });
     }
@@ -204,62 +201,48 @@ class AccountingController extends Controller
 
     public function reports(Request $request)
     {
+        $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to'   => ['nullable', 'date', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])],
+            'user_id'   => 'nullable|integer',
+        ], [
+            'date_to.after_or_equal' => 'Дата «до» раньше даты «от».',
+        ]);
+
         $dateFrom = $request->get('date_from');
         $dateTo   = $request->get('date_to');
 
-        $salesQuery    = Order::whereNotIn('status', ['cancelled', 'refunded']);
-        $expensesQuery = FinancialTransaction::where('type', 'expense');
+        $expensesQuery = FinancialTransaction::where('type', 'expense')->where('category', '!=', 'refund');
         $incomeQuery   = FinancialTransaction::where('type', 'income');
 
         if ($dateFrom) {
-            $salesQuery->whereDate('created_at', '>=', $dateFrom);
             $expensesQuery->whereDate('created_at', '>=', $dateFrom);
             $incomeQuery->whereDate('created_at', '>=', $dateFrom);
         }
         if ($dateTo) {
-            $salesQuery->whereDate('created_at', '<=', $dateTo);
             $expensesQuery->whereDate('created_at', '<=', $dateTo);
             $incomeQuery->whereDate('created_at', '<=', $dateTo);
         }
 
         if ($request->filled('user_id')) {
-            $salesQuery->where(function ($q) use ($request) {
-                $q->where('staff_id', $request->user_id)
-                    ->orWhere('user_id', $request->user_id);
-            });
             $expensesQuery->where('user_id', $request->user_id);
             $incomeQuery->where('user_id', $request->user_id);
         }
 
-        $totalSales       = (float) $salesQuery->sum('total');
-        $totalIncome      = (float) $incomeQuery->sum('amount');
-        $otherExpenses    = (float) $expensesQuery->where('category', '!=', 'purchase')->sum('amount');
-        $purchaseExpenses = (float) FinancialTransaction::where('type', 'expense')->where('category', 'purchase')
-            ->when($dateFrom, fn($q) => $q->whereDate('created_at', '>=', $dateFrom))
-            ->when($dateTo, fn($q) => $q->whereDate('created_at', '<=', $dateTo))
-            ->when($request->filled('user_id'), fn($q) => $q->where('user_id', $request->user_id))
-            ->sum('amount');
+        $totalIncome = (float) $incomeQuery->sum('amount');
+        // Всё, что заплачено (расходы и закупки); возвраты уменьшают выручку
+        $totalExpenses = (float) $expensesQuery->sum('amount');
 
-        $cogs = (float) DB::table('order_items')
-            ->join('orders', 'order_items.order_id', '=', 'orders.id')
-            ->whereNotIn('orders.status', ['cancelled', 'refunded'])
-            ->when($dateFrom, fn($q) => $q->whereDate('orders.created_at', '>=', $dateFrom))
-            ->when($dateTo, fn($q) => $q->whereDate('orders.created_at', '<=', $dateTo))
-            ->when($request->filled('user_id'), function ($q) use ($request) {
-                $q->where(function ($sq) use ($request) {
-                    $sq->where('orders.staff_id', $request->user_id)
-                        ->orWhere('orders.user_id', $request->user_id);
-                });
-            })
-            ->select(DB::raw('SUM(order_items.quantity * COALESCE(order_items.purchase_price, 0)) as total_cogs'))
-            ->value('total_cogs');
+        // Выручка и прибыль — тем же расчётом, что в аналитике
+        $report = app(ProfitReport::class)->summary(
+            $dateFrom ? Carbon::parse($dateFrom)->startOfDay() : null,
+            $dateTo ? Carbon::parse($dateTo)->endOfDay() : null,
+            $request->filled('user_id') ? (int) $request->user_id : null,
+        );
 
-        $inventoryMarketValue = (float) Product::sum(DB::raw('stock_quantity * price'));
-
-        $inventoryCostEstimate = (float) Product::sum(DB::raw('stock_quantity * COALESCE(purchase_price, 0)'));
-
-        // Чистая прибыль (Продажи - Себестоимость - Расходы)
-        $netProfit = $totalSales - $cogs - $otherExpenses;
+        $stock                 = \App\Support\StockValue::totals();
+        $inventoryMarketValue  = $stock['market'];
+        $inventoryCostEstimate = $stock['cost'];
 
         $chartData = [];
         $startDate = now()->subDays(29)->startOfDay();
@@ -298,16 +281,23 @@ class AccountingController extends Controller
 
         return response()->json([
             'summary'             => [
-                'total_revenue'           => round($totalIncome, 2),
-                'total_sales'             => round($totalSales, 2),
+                'total_revenue'           => $report['total_revenue'],
+                'total_sales'             => $report['total_revenue'],
                 'total_income'            => round($totalIncome, 2),
-                'total_expenses'          => round($otherExpenses + $purchaseExpenses, 2),
+                'total_expenses'          => round($totalExpenses, 2),
                 'total_debts'             => (float) CustomerDebt::whereIn('status', ['active', 'partial'])->sum('remaining_amount'),
                 'inventory_value'         => round($inventoryMarketValue, 2),
+                'inventory_market_value'  => round($inventoryMarketValue, 2),
                 'inventory_cost_estimate' => round($inventoryCostEstimate, 2),
-                'net_profit_estimate'     => round($netProfit, 2),
+                'net_profit_estimate'     => $report['net_profit'],
                 'avg_income_30'           => round($avgIncome, 2),
-                'cogs'                    => round($cogs, 2),
+                'cogs'                    => $report['cogs'],
+                'refunds'                 => $report['refunds'],
+                'net_revenue'             => $report['net_revenue'],
+                'gross_profit'            => $report['gross_profit'],
+                // Чеки с товарами без закупочной цены — их прибыль завышена
+                'orders_count'              => $report['orders_count'],
+                'orders_without_cost_count' => $report['orders_without_cost_count'],
             ],
             'chart_data'          => $chartData,
             'recent_transactions' => $recentTransactionsQuery->limit(10)->get(),

@@ -305,6 +305,25 @@ class DeletionAuditTest extends TestCase
         $this->assertSoftDeleted('debt_payments', ['id' => $payment->id]);
     }
 
+    public function test_deleted_debt_payment_keeps_who_and_when_and_is_listed_separately()
+    {
+        $staff = $this->staffWithPermission('debts.manage', 'accountant_manager3');
+
+        $debtor = User::factory()->create(['role' => 'user']);
+        $debt   = CustomerDebt::create([
+            'user_id' => $debtor->id, 'total_amount' => 100, 'paid_amount' => 100, 'remaining_amount' => 0, 'status' => 'paid',
+        ]);
+        $payment = DebtPayment::create(['customer_debt_id' => $debt->id, 'amount' => 100, 'payment_method' => 'cash']);
+
+        $response = $this->actingAs($staff)->deleteJson("/api/accounting/debts/payments/{$payment->id}")->assertStatus(200);
+
+        $this->assertEquals($staff->id, DebtPayment::withTrashed()->find($payment->id)->deleted_by);
+        $response->assertJsonCount(0, 'debt.payments');
+        $response->assertJsonCount(1, 'debt.deleted_payments');
+        $response->assertJsonPath('debt.deleted_payments.0.deleted_by_user.id', $staff->id);
+        $this->assertNotNull($response->json('debt.deleted_payments.0.deleted_at'));
+    }
+
     public function test_debt_payment_deletion_correctly_reverts_debt_and_desyncs_paid_order()
     {
         $staff  = $this->staffWithPermission('debts.manage', 'accountant_manager2');

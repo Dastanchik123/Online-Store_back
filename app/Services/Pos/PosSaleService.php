@@ -4,6 +4,7 @@ namespace App\Services\Pos;
 
 use App\Contracts\PaymentProviderInterface;
 use App\Exceptions\OrderStateException;
+use App\Exceptions\PaymentProviderUnavailableException;
 use App\Exceptions\PosSaleException;
 use App\Models\Coupon;
 use App\Models\CustomerDebt;
@@ -18,6 +19,7 @@ use App\Services\Orders\OrderNumberService;
 use App\Services\Payments\OrderQrPaymentService;
 use App\Services\Payments\PaymentSettlementService;
 use App\Services\WeightedBarcodeService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -75,6 +77,11 @@ class PosSaleService
                 throw new PosSaleException('Сумма чека слишком большая — проверьте количество и цены товаров.');
             }
 
+            $itemsDiscount = round(array_sum(array_map(
+                fn ($l) => $l['original_price'] !== null ? ($l['original_price'] - $l['price']) * $l['quantity'] : 0,
+                $lines
+            )), 2);
+
             [$couponDiscount, $manualDiscount, $coupon] = $this->resolveDiscounts($data, $subtotal, $cashier);
             $discount = $couponDiscount + $manualDiscount;
             $total    = round($subtotal - $discount, 2);
@@ -96,6 +103,7 @@ class PosSaleService
                 'subtotal'          => $subtotal,
                 'discount'          => $discount,
                 'manual_discount'   => $manualDiscount,
+                'items_discount'    => $itemsDiscount,
                 'coupon_id'         => $coupon?->id,
                 'total'             => $total,
                 'status'            => $awaitingQr ? 'pending' : 'delivered',
@@ -127,6 +135,7 @@ class PosSaleService
                     'unit'           => $line['product']->unit ?: 'шт',
                     'is_package'     => $line['is_package'],
                     'price'          => $line['price'],
+                    'original_price' => $line['original_price'],
                     'total'          => round($line['price'] * $line['quantity'], 2),
                 ]);
             }
@@ -199,7 +208,75 @@ class PosSaleService
     }
 
     /**
-     * Новый QR взамен истёкшего — старый гасится у провайдера.
+     * Покупатель не смог оплатить по QR и платит наличными: QR гасится, и
+     * продажа проводится этим же чеком. $received — сколько дал покупатель
+     * (со сдачей); null — ровно к оплате. $shiftId — смена, в ящик которой
+     * легли деньги.
+     *
+     * @throws OrderStateException QR успели оплатить или продажа уже закрыта
+     * @throws PosSaleException денег меньше, чем к оплате
+     * @throws \App\Exceptions\PaymentProviderUnavailableException
+     */
+    public function payWithCash(Order $order, User $cashier, ?float $received = null, ?int $shiftId = null): Order
+    {
+        if ($order->status !== 'pending' || $order->payment_status !== 'pending') {
+            throw new OrderStateException('Продажа уже не ожидает оплаты.');
+        }
+
+        // До отмены QR: из-за опечатки в сумме рабочий QR гасить незачем
+        $due      = $this->cashDue($order);
+        $received = round($received ?? $due, 2);
+        if (round($received * 100) < round($due * 100)) {
+            throw new PosSaleException("Недостаточно наличных: к оплате {$due} сом.", 'cash_amount');
+        }
+
+        if (! $this->qrPayments->cancelPendingPayments($order)) {
+            throw new OrderStateException('Оплата по QR уже прошла — наличные не берите. Распечатайте чек.');
+        }
+
+        return DB::transaction(function () use ($order, $cashier, $received, $due, $shiftId) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            // Между отменой QR и блокировкой продажу могли провести или
+            // отменить, а с другого окна — выпустить новый QR
+            if ($order->status !== 'pending' || $order->payment_status !== 'pending') {
+                throw new OrderStateException('Продажа уже не ожидает оплаты.');
+            }
+            if ($order->payments()->whereIn('status', ['pending', 'processing'])->exists()) {
+                throw new OrderStateException('Для этого чека только что выпущен новый QR. Повторите.');
+            }
+
+            $order->update([
+                'payment_method'    => 'cash',
+                'cash_received'     => $due,
+                'transfer_received' => 0,
+                'change_amount'     => round($received - $due, 2),
+                'pos_shift_id'      => $shiftId ?? $order->pos_shift_id,
+                'status'            => 'delivered',
+                'payment_status'    => $order->is_debt ? 'pending' : 'paid',
+            ]);
+
+            $this->writeOffAndRecord($order, $cashier->id);
+
+            if ($order->is_debt) {
+                $this->createDebt($order, $due);
+            }
+
+            return $order;
+        });
+    }
+
+    // Сколько взять наличными вместо QR: весь чек, а в долг — первый взнос
+    private function cashDue(Order $order): float
+    {
+        return round($order->is_debt
+            ? (float) $order->cash_received + (float) $order->transfer_received
+            : (float) $order->total, 2);
+    }
+
+    /**
+     * Новый QR на тот же чек: прежний не сработал или истёк. Старый сначала
+     * гасится у провайдера — заплатить дважды нельзя.
      *
      * @throws OrderStateException
      * @throws \App\Exceptions\PaymentProviderUnavailableException
@@ -214,7 +291,30 @@ class PosSaleService
             throw new OrderStateException('Оплата по QR уже прошла — продажа проведена. Распечатайте чек.');
         }
 
-        return $this->qrPayments->createQrPayment($order, (float) $order->transfer_received, 'qr');
+        // Старый QR уже погашен, нового нет: чек остаётся ждать — кассир
+        // повторит, примет наличные или отменит продажу
+        try {
+            return $this->qrPayments->createQrPayment($order, (float) $order->transfer_received, 'qr');
+        } catch (\Throwable $e) {
+            Log::error('POS: не удалось создать новый QR: ' . $e->getMessage(), ['order_id' => $order->id]);
+            throw new PaymentProviderUnavailableException('Не удалось создать новый QR. Повторите или примите наличные.');
+        }
+    }
+
+    /**
+     * Почему у ждущей продажи нет рабочего QR (Payment::CLOSED_*): банк
+     * отклонил оплату, QR истёк. null — QR действует или продажа не ждёт.
+     */
+    public function qrClosedReason(Order $order): ?string
+    {
+        if ($order->status !== 'pending' || $order->payments()->whereIn('status', ['pending', 'processing'])->exists()) {
+            return null;
+        }
+
+        $payment = $order->payments()->latest('id')->first();
+        $details = json_decode((string) optional($payment)->payment_details, true) ?: [];
+
+        return $details['closed_reason'] ?? Payment::CLOSED_OTHER;
     }
 
     /**
@@ -226,8 +326,14 @@ class PosSaleService
         if ($askProvider && $order->status === 'pending') {
             $payment = $order->payments()->whereIn('status', ['pending', 'processing'])->latest('id')->first();
 
-            if ($payment && $this->paymentProvider->fetchStatus($payment) === PaymentProviderInterface::STATUS_PAID) {
+            $remote = $payment ? $this->paymentProvider->fetchStatus($payment) : null;
+
+            if ($remote === PaymentProviderInterface::STATUS_PAID) {
                 app(PaymentSettlementService::class)->settleCommitted($payment->transaction_id);
+            } elseif ($remote === PaymentProviderInterface::STATUS_DECLINED) {
+                app(PaymentSettlementService::class)->markClosed($payment->transaction_id, Payment::CLOSED_DECLINED);
+            } elseif ($remote === PaymentProviderInterface::STATUS_CLOSED) {
+                app(PaymentSettlementService::class)->markClosed($payment->transaction_id, $this->closedReason($payment));
             }
         }
 
@@ -235,6 +341,14 @@ class PosSaleService
     }
 
     // ---------------------------------------------------------------
+
+    // Провайдер говорит только «закрыт» — истёк ли QR, видно по его сроку
+    private function closedReason(Payment $payment): string
+    {
+        $expiresAt = (json_decode((string) $payment->payment_details, true) ?: [])['expires_at'] ?? null;
+
+        return $expiresAt && now()->gte(Carbon::parse($expiresAt)) ? Payment::CLOSED_EXPIRED : Payment::CLOSED_OTHER;
+    }
 
     private function markCancelled(Order $order): Order
     {
@@ -255,7 +369,7 @@ class PosSaleService
             $order->payments()->whereIn('status', ['pending', 'processing'])->update(['status' => 'failed']);
 
             if ($order->coupon_id) {
-                Coupon::whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
+                Coupon::withTrashed()->whereKey($order->coupon_id)->where('used_count', '>', 0)->decrement('used_count');
             }
 
             return $order->fresh();
@@ -350,7 +464,14 @@ class PosSaleService
                 throw new PosSaleException("У товара «{$product->name}» не указана цена. Укажите цену в карточке товара.");
             }
 
-            $lines[] = ['product' => $product, 'quantity' => $quantity, 'price' => $price, 'is_package' => (bool) $isPackage];
+            $lines[] = [
+                'product'        => $product,
+                'quantity'       => $quantity,
+                'price'          => $price,
+                'is_package'     => (bool) $isPackage,
+                // Цена до скидки из карточки — для строки «Скидка» на чеке
+                'original_price' => $product->promoOriginalPrice($price, (bool) $isPackage),
+            ];
         }
 
         return $lines;
@@ -471,7 +592,7 @@ class PosSaleService
         $couponDiscount = 0.0;
 
         if (! empty($data['coupon_code'])) {
-            $coupon = Coupon::where('code', $data['coupon_code'])->lockForUpdate()->first();
+            $coupon = Coupon::whereCode($data['coupon_code'])->lockForUpdate()->first();
 
             if (! $coupon || ! $coupon->isValid()) {
                 throw new PosSaleException('Купон недействителен или истёк.', 'coupon_code');

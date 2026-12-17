@@ -127,10 +127,11 @@ class GoPayPaymentProvider implements PaymentProviderInterface
         }
 
         return match ($status) {
-            'COMMITTED'                       => self::STATUS_PAID,
-            'CREATED'                         => self::STATUS_OPEN,
-            'CANCELLED', 'EXPIRED', 'FAILED'  => self::STATUS_CLOSED,
-            default                           => null,
+            'COMMITTED'            => self::STATUS_PAID,
+            'CREATED'              => self::STATUS_OPEN,
+            'CANCELLED', 'EXPIRED' => self::STATUS_CLOSED,
+            'FAILED'               => self::STATUS_DECLINED,
+            default                => null,
         };
     }
 }

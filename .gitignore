@@ -21,3 +21,9 @@ yarn-error.log
 firebase-credentials*.json
 storage/app/firebase/
 
+
+# Пароль шифрования облачных бэкапов
+deploy/backup-password.txt
+
+# Выпуски мобильного приложения
+/public/app-updates/

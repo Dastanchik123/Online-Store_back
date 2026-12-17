@@ -89,5 +89,10 @@ return [
         'test'     => (bool) env('NIKITA_SMS_TEST', false),
     ],
 
+    // Выпуски мобильного приложения (Online-Store_front/scripts/release-mobile.mjs)
+    'mobile_updates' => [
+        'dir' => public_path('app-updates'),
+    ],
+
 ];
 

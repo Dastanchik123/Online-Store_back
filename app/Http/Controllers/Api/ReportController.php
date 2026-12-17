@@ -21,53 +21,94 @@ class ReportController extends Controller
 
     public function reconciliation(Supplier $supplier, Request $request)
     {
-        $dateFrom = $request->get('date_from', now()->startOfMonth()->toDateString());
-        $dateTo   = $request->get('date_to', now()->toDateString());
+        $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to'   => 'nullable|date|after_or_equal:date_from',
+        ]);
 
-        $startBalance = 0;
+        $from = \Carbon\Carbon::parse($request->get('date_from', now()->startOfMonth()->toDateString()))->startOfDay();
+        $to   = \Carbon\Carbon::parse($request->get('date_to', now()->toDateString()))->endOfDay();
+
+        // Акт составляется по данным магазина (покупателя), счёт расчётов с поставщиком:
+        //   кредит — поставщик отгрузил товар (наш долг растёт);
+        //   дебет  — мы оплатили или вернули товар (наш долг уменьшается).
+        // Сальдо > 0 — магазин должен поставщику, < 0 — поставщик должен магазину.
+        $entries = [];
 
         $purchases = Purchase::where('supplier_id', $supplier->id)
-            ->whereBetween('created_at', [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'])
+            ->where('created_at', '<=', $to)
             ->get();
-
-        $transactions = [];
-        $totalDebit   = 0;
-        $totalCredit  = 0;
-
         foreach ($purchases as $p) {
-            $transactions[] = [
-                'date'        => $p->created_at->format('d.m.Y'),
-                'description' => "Закупка №{$p->id}",
-                'debit'  => $p->total_amount,
-                'credit' => 0,
+            $entries[] = [
+                'at'          => $p->created_at,
+                'description' => "Приход товара, закупка №{$p->id}",
+                'debit'       => 0.0,
+                'credit'      => (float) $p->total_amount,
             ];
-            $totalDebit += $p->total_amount;
-
-            if ($p->paid_amount > 0) {
-                $transactions[] = [
-                    'date'        => $p->created_at->format('d.m.Y'),
-                    'description' => "Оплата по закупке №{$p->id}",
-                    'debit'  => 0,
-                    'credit' => $p->paid_amount,
-                ];
-                $totalCredit += $p->paid_amount;
-            }
         }
 
-        usort($transactions, function ($a, $b) {
-            return strtotime($a['date']) - strtotime($b['date']);
-        });
+        // Оплаты — по дате самого платежа, а не закупки: доплата могла быть позже
+        $payments = \App\Models\FinancialTransaction::where('trackable_type', Purchase::class)
+            ->whereIn('trackable_id', $purchases->pluck('id'))
+            ->whereIn('category', ['purchase', 'purchase_payment'])
+            ->where('created_at', '<=', $to)
+            ->get();
+        foreach ($payments as $t) {
+            $entries[] = [
+                'at'          => $t->created_at,
+                'description' => "Оплата по закупке №{$t->trackable_id}",
+                'debit'       => (float) $t->amount,
+                'credit'      => 0.0,
+            ];
+        }
 
-        $endBalance = $supplier->debt_to_supplier;
+        // Проведённые возвраты уменьшают долг; отменённые в учёте не действуют
+        $returns = \App\Models\SupplierReturn::where('supplier_id', $supplier->id)
+            ->where('status', 'confirmed')
+            ->whereDate('return_date', '<=', $to->toDateString())
+            ->get();
+        foreach ($returns as $r) {
+            $entries[] = [
+                'at'          => $r->return_date->copy()->setTimeFrom($r->confirmed_at ?? $r->created_at),
+                'description' => "Возврат товара поставщику №{$r->id}",
+                'debit'       => (float) $r->total_amount,
+                'credit'      => 0.0,
+            ];
+        }
+
+        usort($entries, fn ($a, $b) => $a['at'] <=> $b['at']);
+
+        $startBalance = 0.0;
+        $totalDebit   = 0.0;
+        $totalCredit  = 0.0;
+        $transactions = [];
+        foreach ($entries as $e) {
+            if ($e['at'] < $from) {
+                $startBalance += $e['credit'] - $e['debit'];
+                continue;
+            }
+            $totalDebit  += $e['debit'];
+            $totalCredit += $e['credit'];
+            $transactions[] = [
+                'date'        => $e['at']->format('d.m.Y'),
+                'description' => $e['description'],
+                'debit'       => $e['debit'],
+                'credit'      => $e['credit'],
+            ];
+        }
+
+        $startBalance = round($startBalance, 2);
+        $endBalance   = round($startBalance + $totalCredit - $totalDebit, 2);
 
         $data = [
             'supplier'      => $supplier,
-            'date_from'     => $dateFrom,
-            'date_to'       => $dateTo,
+            'date_from'     => $from->format('d.m.Y'),
+            'date_to'       => $to->format('d.m.Y'),
+            'act_date'      => now()->format('d.m.Y'),
             'transactions'  => $transactions,
             'start_balance' => $startBalance,
-            'total_debit'   => $totalDebit,
-            'total_credit'  => $totalCredit,
+            'total_debit'   => round($totalDebit, 2),
+            'total_credit'  => round($totalCredit, 2),
             'end_balance'   => $endBalance,
             'settings'      => $this->getReceiptSettings(),
         ];
@@ -107,13 +148,13 @@ class ReportController extends Controller
             $query->where('in_stock', $request->boolean('in_stock'));
         }
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%");
-            });
+            // Тот же поиск, что в списке «Товары» (ProductController, search_strict):
+            // обычный LIKE различает регистр, и файл расходился бы с экраном
+            $search = trim($request->search);
+            $query->whereIn('id', \App\Support\TextSearch::productIds($search));
         }
 
-        $products = $query->orderBy('name')->get();
+        $products = $query->orderBy('name')->orderBy('id')->get();
 
         $headings = ['ID', 'Название', 'SKU', 'Категория', 'Закупка', 'Продажа', 'Акция', 'Остаток', 'Статус'];
         $rows     = [];
@@ -145,7 +186,7 @@ class ReportController extends Controller
 
     public function debtsExcel(Request $request)
     {
-        $query = \App\Models\CustomerDebt::with('user', 'order');
+        $query = \App\Models\CustomerDebt::with('user:id,name,phone');
 
         if ($request->filled('status') && $request->status !== 'all') {
             if ($request->status === 'active') {
@@ -155,89 +196,19 @@ class ReportController extends Controller
             }
         }
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('user', function ($sq) use ($search) {
-                    $sq->where('name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
-                })
-                    ->orWhere('order_id', 'like', "%{$search}%");
-            });
-        }
+        // Тот же поиск, что в списке «Долги клиентов»
+        \App\Support\DebtSearch::apply($query, $request->search);
 
-        $debts          = $query->get();
-        $isGrouped      = $request->boolean('isGrouped');
-        $expandedGroups = $request->get('expandedGroups', []);
-        $filename       = "Отчёт_по_долгам_" . date('Y-m-d');
+        // Одна строка на клиента: имя и общая сумма долга (см. DebtGrouping)
+        $clients  = \App\Support\DebtGrouping::byClient($query->get());
+        $filename = "Отчёт_по_долгам_" . date('Y-m-d');
+        $headings = ['№', 'Клиент', 'Телефон', 'Заказов', 'Сумма долга'];
 
         $rows = [];
-        if ($isGrouped) {
-            $headings = ['ID', 'Клиент', 'Телефон', 'Заказ №', 'Общая сумма', 'Оплачено', 'Остаток', 'Статус', 'Срок'];
-
-            $grouped = [];
-            foreach ($debts as $debt) {
-                $userName           = $debt->user->name ?? 'Гость';
-                $userId             = $debt->user_id ?? ('guest-' . $userName);
-                $grouped[$userId][] = $debt;
-            }
-
-            foreach ($grouped as $userId => $userDebts) {
-                $user      = $userDebts[0]->user;
-                $userName  = $user ? $user->name : 'N/A';
-                $userPhone = $user ? $user->phone : '';
-
-                $totalSum = collect($userDebts)->sum('total_amount');
-                $paidSum  = collect($userDebts)->sum('paid_amount');
-                $remSum   = collect($userDebts)->sum('remaining_amount');
-                $count    = count($userDebts);
-
-                $rows[] = [
-                    '',
-                    $userName,
-                    $userPhone,
-                    $count . ' зак.',
-                    $totalSum,
-                    $paidSum,
-                    $remSum,
-                    $remSum > 0 ? 'ДОЛГ' : 'ОПЛАЧЕН',
-                    '',
-                ];
-
-                if (in_array((string) $userId, $expandedGroups)) {
-                    foreach ($userDebts as $d) {
-                        $rows[] = [
-                            $d->id,
-                            '',
-                            '',
-                            '#' . $d->order_id,
-                            $d->total_amount,
-                            $d->paid_amount,
-                            $d->remaining_amount,
-                            $d->status,
-                            $d->due_date,
-                        ];
-                    }
-                }
-
-                $rows[] = ['', '', '', '', '', '', '', '', ''];
-            }
-        } else {
-            $headings = ['ID', 'Клиент', 'Телефон', 'Заказ №', 'Общая сумма', 'Оплачено', 'Остаток', 'Статус', 'Срок'];
-            foreach ($debts as $d) {
-                $rows[] = [
-                    $d->id,
-                    $d->user ? $d->user->name : 'N/A',
-                    $d->user ? $d->user->phone : '',
-                    '#' . $d->order_id,
-                    $d->total_amount,
-                    $d->paid_amount,
-                    $d->remaining_amount,
-                    $d->status,
-                    $d->due_date,
-                ];
-            }
+        foreach ($clients as $i => $c) {
+            $rows[] = [$i + 1, $c['name'], $c['phone'], $c['count'], round($c['remaining'], 2)];
         }
+        $rows[] = ['', 'ИТОГО', '', array_sum(array_column($clients, 'count')), round(array_sum(array_column($clients, 'remaining')), 2)];
 
         return $this->exportExcel($rows, $headings, $filename);
     }
