@@ -27,3 +27,5 @@ deploy/backup-password.txt
 
 # Выпуски мобильного приложения
 /public/app-updates/
+
+php_errors.log
