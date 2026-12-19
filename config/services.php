@@ -89,6 +89,13 @@ return [
         'test'     => (bool) env('NIKITA_SMS_TEST', false),
     ],
 
+    // Служба «Белый фон фото» (rembg): кнопка «Удалить фон» в карточке товара.
+    // Запуск: D:\Магазин проект 2\Белый фон фото\start-service.ps1
+    'rembg' => [
+        'url'     => env('REMBG_URL', 'http://127.0.0.1:8765'),
+        'timeout' => (int) env('REMBG_TIMEOUT', 120),
+    ],
+
     // Выпуски мобильного приложения (Online-Store_front/scripts/release-mobile.mjs)
     'mobile_updates' => [
         'dir' => public_path('app-updates'),

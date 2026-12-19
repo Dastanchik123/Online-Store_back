@@ -1,1 +1,0 @@
-import{a7 as i,A as r,a8 as o,T as s}from"./BFDev5SZ.js";const h=i(async(u,f)=>{let e,a;const t=r();t.isAuthenticated||([e,a]=o(()=>t.initAuth()),await e,a());{if(!t.isAuth)return s("/auth/staff");if(!t.hasPermission("orders.view"))return s("/")}});export{h as default};

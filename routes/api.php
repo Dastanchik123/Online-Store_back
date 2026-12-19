@@ -180,6 +180,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/products/ai-description', [ProductController::class, 'aiDescription']);
             // Группы горячих товаров (/admin/hot-products)
             Route::post('/hot-groups', [SettingController::class, 'updateHotGroups']);
+            // «Удалить фон» у фото товара (локальная служба rembg)
+            Route::post('/products/remove-background', [\App\Http\Controllers\Api\ProductImageController::class, 'removeBackground'])
+                ->middleware('throttle:30,1');
             Route::post('/hot-groups/rename', [SettingController::class, 'renameHotGroup']);
             Route::post('/hot-groups/delete', [SettingController::class, 'deleteHotGroup']);
         });

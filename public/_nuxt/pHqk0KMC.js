@@ -1,1 +1,0 @@
-import{a8 as r,A as i,a9 as u,U as s}from"./Drw4ozDB.js";const f=r(async(o,n)=>{let e,a;const t=i();t.isAuthenticated||([e,a]=u(()=>t.initAuth()),await e,a());{if(!t.isAuth)return s("/auth/staff");if(!t.hasPermission("purchaser.access"))return s("/")}});export{f as default};

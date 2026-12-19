@@ -1,1 +1,0 @@
-import{a7 as u,A as r,a8 as s,T as o}from"./BFDev5SZ.js";const c=u(async(i,n)=>{let e,a;const t=r();if(t.isAuthenticated||([e,a]=s(()=>t.initAuth()),await e,a()),!t.isAuthenticated)return o({path:"/auth/login",query:{redirect:i.fullPath}})});export{c as default};
